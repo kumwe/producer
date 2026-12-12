@@ -134,10 +134,10 @@ declare(strict_types=1);
     try {
         $release = \Kumwe\Producer\Schema\StudioContractResources::releaseRecord();
         if (
-            $release->release() !== '0.1.0-beta.13'
-            || $release->sourceCommit() !== '3cdcce41a30c607d91615054c4a1f385a411699c'
+            $release->release() !== '0.1.0-beta.14'
+            || $release->sourceCommit() !== '83fac0b49c7cf91b8becbed507ded288c034b5b4'
         ) {
-            $errors[] = 'The installed Studio beta.13 release coordinate or provenance commit drifted.';
+            $errors[] = 'The installed Studio beta.14 release coordinate or provenance commit drifted.';
         }
         $browser = \Kumwe\Producer\Schema\StudioContractResources::browserAsset('browser-module');
         $enhancement = \Kumwe\Producer\Schema\StudioContractResources::browserAsset('enhancement-runtime');

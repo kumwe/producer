@@ -399,7 +399,7 @@ $locator = StudioBrowserAssetLocator::npmPackages('https://cdn.jsdelivr.net/npm'
 
 $module = $locator->locate('browser-module');
 echo $module->scriptElement();
-// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.13/dist/browser/assets/studio-browser-….min.js"
+// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.14/dist/browser/assets/studio-browser-….min.js"
 //         integrity="sha256-…" crossorigin="anonymous"></script>
 ```
 
@@ -418,13 +418,13 @@ Declare every non-layout child as a required `block-definition` contribution on 
 target. Producer checks the document shape. Studio checks the dependency and lock agreement
 when mounting, and the host must enforce its own permissions and slot policy when saving.
 
-At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.13`
+At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.14`
 with those exact options, including the ordered renderer requirements. Store the resulting
 definitions in the host catalog and lock their revisions in the session. Regenerate them
 and migrate stored locks when the options change. Production `layout-*-r1` locks cannot
 identify host-extended layouts. Before migrating, check for unsupported `design` properties
 and incompatible production pattern locks as described in
-[Studio ADR 0038](https://github.com/kumwe/studio/blob/3cdcce41a30c607d91615054c4a1f385a411699c/docs/decisions/0038-host-extended-core-layout-revision.md).
+[Studio ADR 0038](https://github.com/kumwe/studio/blob/83fac0b49c7cf91b8becbed507ded288c034b5b4/docs/decisions/0038-host-extended-core-layout-revision.md).
 
 ### Emitting the deployment pair
 

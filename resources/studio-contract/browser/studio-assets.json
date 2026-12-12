@@ -1,13 +1,13 @@
 {
   "assets": [
     {
-      "bytes": 1056588,
-      "contentHash": "a617aa7de9b65e251fa4f61ca75804853e054e0d0730c59b2ef3ce764edb4358",
-      "integrity": "sha256-pheqfem2XiUfpPYcp1gEhT4FTg0HMMWbLvPOdk7bQ1g=",
+      "bytes": 1056579,
+      "contentHash": "b91b855cf093996b8e26f9777e47506d6656a9407f1c52b564c37f5c0295f059",
+      "integrity": "sha256-uRuFXPCTmWuOJvl3fkdQbWZWqUB/HFK1ZMN/XAKV8Fk=",
       "budgetBytes": 1114112,
       "mediaType": "text/javascript",
       "minified": true,
-      "path": "assets/studio-browser-a617aa7de9b65e25.min.js",
+      "path": "assets/studio-browser-b91b855cf093996b.min.js",
       "role": "browser-module"
     },
     {
@@ -421,7 +421,7 @@
     },
     {
       "bytes": 1139,
-      "integrity": "sha256-tlc3ckMfL99Zxe691StSejpqtQ+HCgtN9KHjiuHcpqk=",
+      "integrity": "sha256-Y2vzq46/834q0b118qgYwGw5sxTeJRA1hRywOf9yfgQ=",
       "mediaType": "application/json",
       "path": "studio-release.json",
       "role": "release-record"
@@ -558,7 +558,7 @@
   },
   "kind": "studio-browser-assets",
   "module": {
-    "entryPoint": "assets/studio-browser-a617aa7de9b65e25.min.js",
+    "entryPoint": "assets/studio-browser-b91b855cf093996b.min.js",
     "exports": [
       "mountStudio",
       "mountStudioFromConfigElement",
@@ -605,7 +605,7 @@
   },
   "release": {
     "corpusManifestDigest": "sha256-tLxK0JVp+zVyvDeBhFeUp+yf8lEqBcPzZzA5d7Ibotc=",
-    "version": "0.1.0-beta.13"
+    "version": "0.1.0-beta.14"
   },
   "schemaVersion": 1
 }
