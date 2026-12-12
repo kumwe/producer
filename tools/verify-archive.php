@@ -234,26 +234,26 @@ if (
 ) {
     $errors[] = 'The Studio PIN does not carry the exact browser proof members.';
 }
-$archiveSha256 = '5de8b35bd4644145298ac9db8bb20a78d94da9696f34dabc27c4ad389b0fefca';
-$archiveFile = 'studio-browser-0.1.0-beta.11-' . substr($archiveSha256, 0, 16) . '.tar';
-$archiveTag = 'studio-v0.1.0-beta.11';
+$archiveSha256 = '0b1295a1bda8983714906b63b91896c16b10b91e647ce4d46cd3f8b9e892bbd1';
+$archiveFile = 'studio-browser-0.1.0-beta.13-' . substr($archiveSha256, 0, 16) . '.tar';
+$archiveTag = 'studio-v0.1.0-beta.13';
 $downloadRoot = 'https://github.com/kumwe/studio/releases/download/' . $archiveTag . '/';
 $expectedArchivePin = [
-    'archive_stem' => 'studio-browser-0.1.0-beta.11',
+    'archive_stem' => 'studio-browser-0.1.0-beta.13',
     'status' => 'verified-publication',
     'archive_file' => $archiveFile,
-    'archive_bytes' => 1521152,
+    'archive_bytes' => 1525760,
     'archive_budget_bytes' => 2097152,
     'archive_sha256' => $archiveSha256,
-    'archive_sha512' => 'd2ddde845f082341806d59c127f065bcba4f81c9f0d70a8050c37cd5e8abd2d9'
-        . '97e5b47e181cf75790bd34879bcf87c69c5338f6e0d9435810f6b3e30f2a58e7',
-    'archive_integrity' => 'sha512-0t3ehF8II0GAbVnBJ/BlvLpPgcnw1wqAUMN81eir0tmX5bR+GBz3V5C9N'
-        . 'Iebz4fGnFM49uDZQ1gQ9rPjDypY5w==',
-    'manifest_sha256' => '95f797128c6cdcfd98af6137c954ac953f25c8a5b2976ac5be7d62f351f3f709',
+    'archive_sha512' => '6bcf6ee8c337ed19403938f14fda260da9e8f65dd464ba967da419d2f47a27d4'
+        . 'a0b19e4cf71e46979d2d4b84f11cc261824a62d88fb014a78961688e45c30d1e',
+    'archive_integrity' => 'sha512-a89u6MM37RlAOTjxT9omDano9l3UZLqWfaQZ0vR6J9SgsZ5M9x5Gl50tS'
+        . '4TxHMJhgkpi2I+wFKeJYWiORcMNHg==',
+    'manifest_sha256' => '833415e13c85157f0211a970a7e89bd10f0a70d0f2181a3fe94695a2d90f664f',
     'member_count' => 74,
     'checksum_file' => $archiveFile . '.sha256',
     'checksum_bytes' => 116,
-    'checksum_sha256' => 'c71282fa38c727c16d1c685485ecb66c0b843533ba871bccb6bfefa1279cc725',
+    'checksum_sha256' => '0112f22ead69e60a38d5138064c58dda670df8b7d9142b2e26dc201a4e6d6468',
     'publication_status' => 'available',
     'tag' => $archiveTag,
     'release_url' => 'https://github.com/kumwe/studio/releases/tag/' . $archiveTag,
@@ -299,9 +299,9 @@ foreach ($resolvedAssets as $entry) {
 $browserRelease = is_array($browser['release'] ?? null) ? $browser['release'] : [];
 if (
     array_keys($assetRoles) !== ['browser-module', 'enhancement-runtime']
-    || ($browserRelease['version'] ?? null) !== '0.1.0-beta.11'
+    || ($browserRelease['version'] ?? null) !== '0.1.0-beta.13'
 ) {
-    $errors[] = 'The package must contain both exact Studio beta.11 browser runtime assets.';
+    $errors[] = 'The package must contain both exact Studio beta.13 browser runtime assets.';
 }
 
 $manifestAssets = is_array($browser['assets'] ?? null) ? $browser['assets'] : [];

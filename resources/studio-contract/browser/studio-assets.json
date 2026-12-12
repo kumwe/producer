@@ -1,28 +1,28 @@
 {
   "assets": [
     {
-      "bytes": 1053532,
-      "contentHash": "4bc70b5d50f3940a8d492eb3008cb1a8c6627ff7fecf7475b08266641c96b8e0",
-      "integrity": "sha256-S8cLXVDzlAqNSS6zAIyxqMZif/f+z3R1sIJmZByWuOA=",
+      "bytes": 1056588,
+      "contentHash": "a617aa7de9b65e251fa4f61ca75804853e054e0d0730c59b2ef3ce764edb4358",
+      "integrity": "sha256-pheqfem2XiUfpPYcp1gEhT4FTg0HMMWbLvPOdk7bQ1g=",
       "budgetBytes": 1114112,
       "mediaType": "text/javascript",
       "minified": true,
-      "path": "assets/studio-browser-4bc70b5d50f3940a.min.js",
+      "path": "assets/studio-browser-a617aa7de9b65e25.min.js",
       "role": "browser-module"
     },
     {
-      "bytes": 10874,
-      "contentHash": "1ca7d7e675e221756600c5216ec69964c502871015ee355618da5e3af71012e0",
-      "integrity": "sha256-HKfX5nXiIXVmAMUhbsaZZMUChxAV7jVWGNpeOvcQEuA=",
+      "bytes": 10865,
+      "contentHash": "17f58f5ca2e5e60e2c2b7e2ed06c5c357dc632937f68e19a35ad49050c2fe573",
+      "integrity": "sha256-F/WPXKLl5g4sK34u0GxcNX3GMpN/aOGaNa1JBQwv5XM=",
       "budgetBytes": 65536,
       "mediaType": "text/javascript",
       "minified": true,
-      "path": "assets/studio-enhancements-1ca7d7e675e22175.min.js",
+      "path": "assets/studio-enhancements-17f58f5ca2e5e60e.min.js",
       "role": "enhancement-runtime"
     },
     {
-      "bytes": 25531,
-      "integrity": "sha256-CfkF+nUpO6p7zsAPvucM9OnPHuTysJmmPMb+1lJPcAY=",
+      "bytes": 27046,
+      "integrity": "sha256-XFLSBnS6GiF+7UrTdmoBgmOe6kNLOhXrfHzBlBGkefs=",
       "mediaType": "text/markdown",
       "path": "docs/contracts/studio-deployment.md",
       "role": "documentation"
@@ -421,7 +421,7 @@
     },
     {
       "bytes": 1139,
-      "integrity": "sha256-2YsETHOb2XKtzC1XtvOBj4GjW/iAcybdS0qZYwd0bDA=",
+      "integrity": "sha256-tlc3ckMfL99Zxe691StSejpqtQ+HCgtN9KHjiuHcpqk=",
       "mediaType": "application/json",
       "path": "studio-release.json",
       "role": "release-record"
@@ -546,7 +546,7 @@
       "slideshow",
       "tabs"
     ],
-    "entryPoint": "assets/studio-enhancements-1ca7d7e675e22175.min.js",
+    "entryPoint": "assets/studio-enhancements-17f58f5ca2e5e60e.min.js",
     "format": "iife",
     "loading": "defer",
     "needSignal": {
@@ -558,7 +558,7 @@
   },
   "kind": "studio-browser-assets",
   "module": {
-    "entryPoint": "assets/studio-browser-4bc70b5d50f3940a.min.js",
+    "entryPoint": "assets/studio-browser-a617aa7de9b65e25.min.js",
     "exports": [
       "mountStudio",
       "mountStudioFromConfigElement",
@@ -605,7 +605,7 @@
   },
   "release": {
     "corpusManifestDigest": "sha256-tLxK0JVp+zVyvDeBhFeUp+yf8lEqBcPzZzA5d7Ibotc=",
-    "version": "0.1.0-beta.11"
+    "version": "0.1.0-beta.13"
   },
   "schemaVersion": 1
 }
