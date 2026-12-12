@@ -99,6 +99,7 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
 
         $valid = [
             ['authoring-target', 'declaration', 'authoring-target.example.json'],
+            ['authoring-target', 'declaration', 'authoring-target.core-layout.example.json'],
             ['authoring-session', 'snapshot', 'authoring-session.example.json'],
             ['authoring-save', 'savePlan', 'authoring-save.plan.example.json'],
             ['reusable-content-type', null, 'reusable-content-type.example.json'],
@@ -125,6 +126,13 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
             'A host-capabilities advertisement validates as its own document.'
         );
 
+        $layoutFailures = [
+            'authoring-target.core-layout-duplicate-type.json' => ['/coreLayout/acceptedChildTypes', 'uniqueItems'],
+            'authoring-target.core-layout-empty-renderers.json' => ['/coreLayout/rendererRequirements', 'minItems'],
+            'authoring-target.core-layout-missing-types.json' => ['/coreLayout', 'required'],
+            'authoring-target.core-layout-reserved-type.json' => ['/coreLayout/acceptedChildTypes/1', 'anyOf'],
+            'authoring-target.core-layout-too-many-types.json' => ['/coreLayout/acceptedChildTypes', 'maxItems'],
+        ];
         $invalid = [
             ['authoring-save', 'savePlan', 'authoring-save.plan-missing-coordinates.json'],
             ['authoring-save', 'savePlan', 'authoring-save.plan-missing-successor-context.json'],
@@ -136,13 +144,32 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
             ['studio-deployment', null, 'studio-deployment.missing-required.json'],
             ['studio-deployment', null, 'studio-deployment.unknown-member.json'],
         ];
+        foreach (array_keys($layoutFailures) as $file) {
+            $invalid[] = ['authoring-target', 'declaration', $file];
+        }
         foreach ($invalid as [$kind, $definition, $file]) {
-            $document = CanonicalJson::decode((string) file_get_contents(self::testkitRoot() . '/invalid/' . $file));
+            $vector = CanonicalJson::decode((string) file_get_contents(self::testkitRoot() . '/invalid/' . $file));
+            if (
+                !$vector instanceof \stdClass
+                || ($vector->schema ?? null) !== $kind . '.schema.json'
+                || !property_exists($vector, 'value')
+            ) {
+                throw new \RuntimeException($file . ' must name its schema and supply a document.');
+            }
+            $document = $vector->value;
             $result = $definition === null
                 ? $registry->validate($kind, $document)
                 : $registry->validateDefinition($kind, $definition, $document);
             $this->assertTrue(!$result->valid(), $file . ' must be refused by its pinned contextual schema.');
             $this->assertTrue($result->diagnostics() !== [], $file . ' must explain its refusal.');
+            if (isset($layoutFailures[$file])) {
+                $first = $result->diagnostics()[0];
+                $this->assertSame(
+                    $layoutFailures[$file],
+                    [$first->instancePath, $first->keyword],
+                    $file . ' must fail on the targeted layout constraint.'
+                );
+            }
         }
 
         foreach (StudioDocumentSchemaRegistry::DEFINITION_ONLY_KINDS as $kind) {
