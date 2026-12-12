@@ -127,15 +127,15 @@ ownership:
   next_consumer: kumwe/extension-sdk
   public_manifests:
     - path: resources/public-api/v1.json
-      sha256: 0e8fa3effb5b5ff67c882d7f4864c6a20ce4f002ebe457fb0004d4826b05076c
+      sha256: 5a38949643a254aac718e2bab95851cb5621bfbd206a2f79e3aab18ad4fd8226
     - path: resources/capabilities/v1.json
-      sha256: 51c2d038283ca22f8cbf1be060413d3cd729c7c36ddc6c9f40f4b475a8debc29
+      sha256: 43d49fd5989c4e5a7177e79ee74471b7f329b3d4e271aec111f8bbfd996fd1e0
     - path: resources/service-map/v1.json
-      sha256: a4af435c9608ab7991a842c4720091e26c627e846a35994975e1962c7888542c
+      sha256: 5e3b73a19f6351f050c7ffe5197dbeaa9f010e76f5b5f768e8d70508b8f01ede
     - path: resources/public-api.json
       sha256: 4318cc2465787f56dec78f831ed7b9b45c8d0edd6f94657e789917e5ba4e22f7
     - path: resources/studio-contract/PIN.json
-      sha256: 25b2ac9f05bc72994e97b9710aebea132cb09b6b4a4f153a8d3357bf37628db1
+      sha256: cfb960b589f1003693e4e80c5aa9380a9f48bf23ce05477b2b70170b3e27ee0b
     - path: resources/studio-contract/protocol/schemas/manifest.json
       sha256: 51529f0f56582e1feb3464184ff621f06a662b0d43d0e101980e2de37151777d
     - path: resources/studio-contract/testkit/corpus-manifest.json
@@ -324,7 +324,7 @@ documentation:
   integration_or_consumer: docs/host-guide.md
   examples:
     - examples/minimal-host/README.md
-  changelog_record: CHANGELOG.md / 0.7.0
+  changelog_record: CHANGELOG.md / 0.8.0
 release_expectations:
   version_policy: Use semantic versioning and the Studio pin compatibility policy in docs/releasing.md; preserve published releases.
   expected_artifact_types:
@@ -393,7 +393,7 @@ produced from the same reflection metadata as the complete signature pin in
 
 ## Dependencies and semantic inputs
 
-Studio `0.1.0-beta.11` at `6b1068000ee21044db2136c51a24aec2f8506506` is the exact semantic source in
+Studio `0.1.0-beta.13` at `3cdcce41a30c607d91615054c4a1f385a411699c` is the exact semantic source in
 [PIN.json](../resources/studio-contract/PIN.json). Checks bind 55 schemas, 307 corpus members, browser
 assets, SRI and 14 redistribution notices. Producer claims zero Studio conformance profiles.
 A Studio update requires its own reviewed pin change and package release.

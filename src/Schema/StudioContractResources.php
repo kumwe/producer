@@ -39,7 +39,7 @@ final class StudioContractResources
      *
      * @since 0.2.0
      */
-    private const BROWSER_ARCHIVE_BYTES = 1521152;
+    private const BROWSER_ARCHIVE_BYTES = 1525760;
 
     /**
      * Studio's fixed outer-archive publication budget.
@@ -61,7 +61,7 @@ final class StudioContractResources
      * @since 0.2.0
      */
     private const BROWSER_ARCHIVE_SHA256 =
-        '5de8b35bd4644145298ac9db8bb20a78d94da9696f34dabc27c4ad389b0fefca';
+        '0b1295a1bda8983714906b63b91896c16b10b91e647ce4d46cd3f8b9e892bbd1';
 
     /**
      * Exact published Studio outer-archive SHA-512.
@@ -69,8 +69,8 @@ final class StudioContractResources
      * @since 0.2.0
      */
     private const BROWSER_ARCHIVE_SHA512 =
-        'd2ddde845f082341806d59c127f065bcba4f81c9f0d70a8050c37cd5e8abd2d9'
-        . '97e5b47e181cf75790bd34879bcf87c69c5338f6e0d9435810f6b3e30f2a58e7';
+        '6bcf6ee8c337ed19403938f14fda260da9e8f65dd464ba967da419d2f47a27d4'
+        . 'a0b19e4cf71e46979d2d4b84f11cc261824a62d88fb014a78961688e45c30d1e';
 
     /**
      * Exact reviewed detached-checksum byte count.
@@ -85,7 +85,7 @@ final class StudioContractResources
      * @since 0.2.0
      */
     private const BROWSER_CHECKSUM_SHA256 =
-        'c71282fa38c727c16d1c685485ecb66c0b843533ba871bccb6bfefa1279cc725';
+        '0112f22ead69e60a38d5138064c58dda670df8b7d9142b2e26dc201a4e6d6468';
 
     /**
      * Static utility; never instantiated.

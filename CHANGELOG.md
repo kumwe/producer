@@ -9,6 +9,14 @@ Delivered, repository-verified behaviour. Current development priorities are in
 - Replace completed handoff instructions with a durable release record; preserve all API, Studio
   pin, corpus and archive checks and the ongoing Twig integration objective.
 
+## 0.8.0 — 2026-12-12
+
+- Adopt Studio `0.1.0-beta.13` from `3cdcce41a30c607d91615054c4a1f385a411699c`.
+  The hosted editor displays bound values on the canvas, respects field adapter permissions,
+  and keeps authoring controls accessible on narrow screens.
+- Verify the eight npm packages, browser archive and detached checksum against the published release.
+  The 76 public PHP types, 55 schemas, 307 corpus files and wire protocol are unchanged.
+
 ## 0.7.0 — 2026-12-12
 
 - Re-pin to Studio `0.1.0-beta.11` at source commit

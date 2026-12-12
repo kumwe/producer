@@ -1,0 +1,119 @@
+{
+  "kind": "studio-npm-publication-evidence",
+  "release": "0.1.0-beta.13",
+  "source": {
+    "commit": "3cdcce41a30c607d91615054c4a1f385a411699c",
+    "repository": "https://github.com/kumwe/studio",
+    "workflow": "https://github.com/kumwe/studio/actions/runs/48978776472"
+  },
+  "packages": [
+    {
+      "name": "@kumwe/studio-core",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio-core/-/studio-core-0.1.0-beta.13.tgz",
+      "sha256": "087ee2557b0acde157d2582be308f73cacf53623c628f6c09b595182d135996d",
+      "shasum": "13a7fbd2b701268997466b837c65c6dffaee873d",
+      "integrity": "sha512-uqC340K6UnrYoRv24tqt6vAcwBxRu0/ilnvoJKBV9ePFFzUoDAEBGQI1mgA8fSdlMuaPMnPW0nWuETFkQlv1Cg==",
+      "bytes": 94030,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio-core@0.1.0-beta.13"
+    },
+    {
+      "name": "@kumwe/studio-media",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio-media/-/studio-media-0.1.0-beta.13.tgz",
+      "sha256": "22602d38c071f069caea8b722a26dc91f363f38395b96a99a385a866ee21471c",
+      "shasum": "aac30332d1080bfbd454042d1d39a25d05aca0fd",
+      "integrity": "sha512-tGJTMQJmwxTvhTcHJ0AReKfm+pPHyIoD7Dpcq2/VEFpEuxoaiE6By07IhPVcrJN3k46KDA++r5iI97/iV1nYow==",
+      "bytes": 10899,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio-media@0.1.0-beta.13"
+    },
+    {
+      "name": "@kumwe/studio-preview",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio-preview/-/studio-preview-0.1.0-beta.13.tgz",
+      "sha256": "9b1706e05143189422ba395480caf3c7478b13ffaefa6830573abed23747dbd5",
+      "shasum": "c47d55289cf259c368e81b1b6df6f20e39371d31",
+      "integrity": "sha512-8qQpnL2sU1zoEtyKZ+lzKW3UZu/dMU+0TyHyQDFFW9+LXSqDf4BZ3WMoorCCGsJtPLpFyk6y7+S1IEi5HS6aiw==",
+      "bytes": 13498,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio-preview@0.1.0-beta.13"
+    },
+    {
+      "name": "@kumwe/studio-protocol",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio-protocol/-/studio-protocol-0.1.0-beta.13.tgz",
+      "sha256": "41f79912316fe6e14e7e35caefc6309813238ec0ab3c05aed959722f67d9621b",
+      "shasum": "f555027ce07cbd3396054c4ac202087421b55eb8",
+      "integrity": "sha512-ZE6isnmXHsXXnvO1pQRgHh3fqG4B0WrIKK8+7N/FdFUtnJD4lUfftgobOu6b2qnn7kOTdfZR1O/Zu2e184rCcA==",
+      "bytes": 107436,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio-protocol@0.1.0-beta.13"
+    },
+    {
+      "name": "@kumwe/studio-renderer-web",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio-renderer-web/-/studio-renderer-web-0.1.0-beta.13.tgz",
+      "sha256": "c46a2bb3ea5dafe6eae769814acb0b190d0e3e03bbb993938ce1c924dfe691bc",
+      "shasum": "67582b404bbc2c666b18f31cef9f86a35828fa6d",
+      "integrity": "sha512-Fp4Vn/zTZun2jCQc6ltvohDjeoNFVCnCWKM+sittG+0/c+ynWZmeAO5mcUSoy7+u2hlehJGLJ5QypHJqo8OcMA==",
+      "bytes": 35342,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio-renderer-web@0.1.0-beta.13"
+    },
+    {
+      "name": "@kumwe/studio-rich-text",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio-rich-text/-/studio-rich-text-0.1.0-beta.13.tgz",
+      "sha256": "cdd18bb331f6fb452158dbd17ac4e0ad688c52f63216bc8eca3fc2d840365a4a",
+      "shasum": "472631ae1e6e9bb22d2b42578ce62abce06c95ad",
+      "integrity": "sha512-R0lzLns7jMYwznCWo2HWadsJJAA8cIQoNQUA2kPIbRrEbgRZSHVvZw4auQpbHhxIT1f5uAyIIih3J5AeX6vweg==",
+      "bytes": 27525,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio-rich-text@0.1.0-beta.13"
+    },
+    {
+      "name": "@kumwe/studio",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio/-/studio-0.1.0-beta.13.tgz",
+      "sha256": "20e506ebb9f2d0634bb615776e36960777e4f2e3cd6db05c4c7d355dcae58948",
+      "shasum": "c1fc420a8492424730cf36d33f2494cef9f02228",
+      "integrity": "sha512-HUhW4IGkNBhhNUipqHm921bB8VXcThyZIivdYKZfz7ArfPo1DZL2PIBhWOMjt97Wid5WYr6dlsscxP3JhXUXpw==",
+      "bytes": 466021,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio@0.1.0-beta.13"
+    },
+    {
+      "name": "@kumwe/studio-testkit",
+      "version": "0.1.0-beta.13",
+      "tarball": "https://registry.npmjs.org/@kumwe/studio-testkit/-/studio-testkit-0.1.0-beta.13.tgz",
+      "sha256": "bbfe8deace00326540c0a4acad3d222a02215773fa4d24d7d9a2f0f554f60d3e",
+      "shasum": "5cb17eadfd01417b7df4c0bfbbc1730db2914e3f",
+      "integrity": "sha512-YlcztXb4x6lGJNwD9js1QQ2LJVbrJyxdqY/8md2DYnGjCP8npIRfX9JmFHzb4Hh+WLSsciGxiGW8tmRFqPmr3A==",
+      "bytes": 192525,
+      "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@kumwe%2fstudio-testkit@0.1.0-beta.13"
+    }
+  ],
+  "browserArchive": {
+    "archiveStem": "studio-browser-0.1.0-beta.13",
+    "status": "verified-publication",
+    "candidate": {
+      "archive": {
+        "file": "studio-browser-0.1.0-beta.13-0b1295a1bda89837.tar",
+        "bytes": 1525760,
+        "budgetBytes": 2097152,
+        "sha256": "0b1295a1bda8983714906b63b91896c16b10b91e647ce4d46cd3f8b9e892bbd1",
+        "sha512": "6bcf6ee8c337ed19403938f14fda260da9e8f65dd464ba967da419d2f47a27d4a0b19e4cf71e46979d2d4b84f11cc261824a62d88fb014a78961688e45c30d1e",
+        "integrity": "sha512-a89u6MM37RlAOTjxT9omDano9l3UZLqWfaQZ0vR6J9SgsZ5M9x5Gl50tS4TxHMJhgkpi2I+wFKeJYWiORcMNHg==",
+        "manifestSha256": "833415e13c85157f0211a970a7e89bd10f0a70d0f2181a3fe94695a2d90f664f",
+        "members": 74
+      },
+      "checksum": {
+        "file": "studio-browser-0.1.0-beta.13-0b1295a1bda89837.tar.sha256",
+        "bytes": 116,
+        "sha256": "0112f22ead69e60a38d5138064c58dda670df8b7d9142b2e26dc201a4e6d6468"
+      }
+    },
+    "publication": {
+      "status": "available",
+      "tag": "studio-v0.1.0-beta.13",
+      "releaseUrl": "https://github.com/kumwe/studio/releases/tag/studio-v0.1.0-beta.13",
+      "archiveUrl": "https://github.com/kumwe/studio/releases/download/studio-v0.1.0-beta.13/studio-browser-0.1.0-beta.13-0b1295a1bda89837.tar",
+      "checksumUrl": "https://github.com/kumwe/studio/releases/download/studio-v0.1.0-beta.13/studio-browser-0.1.0-beta.13-0b1295a1bda89837.tar.sha256"
+    }
+  }
+}
