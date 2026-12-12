@@ -9,6 +9,16 @@ Delivered, repository-verified behaviour. Current development priorities are in
 - Replace completed handoff instructions with a durable release record; preserve all API, Studio
   pin, corpus and archive checks and the ongoing Twig integration objective.
 
+## 0.7.0 — 2026-12-12
+
+- Re-pin to Studio `0.1.0-beta.11` at source commit
+  `6b1068000ee21044db2136c51a24aec2f8506506`. Hosted authoring targets can now specify
+  `coreLayout` so the editor and host can agree on child types, renderers and layout locks.
+- Import the verified npm browser assets, GitHub archive and detached checksum. Replay the
+  expanded 307-member corpus against 55 schemas. The PHP API and wire version are unchanged.
+- Read the authoring module up to its published 1,114,112-byte limit. Other individual
+  package resources retain the existing 1 MiB limit.
+
 ## 0.6.0 — 2026-09-30
 
 - Re-pin to Studio `0.1.0-beta.9` at source commit

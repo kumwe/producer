@@ -207,8 +207,8 @@ foreach ($groups as $group) {
         $corpusCount++;
     }
 }
-if ($corpusCount !== 301) {
-    $errors[] = 'The Studio corpus manifest must name exactly 301 files.';
+if ($corpusCount !== 307) {
+    $errors[] = 'The Studio corpus manifest must name exactly 307 files.';
 }
 
 $browserPin = is_array($pin['browser_artifacts'] ?? null) ? $pin['browser_artifacts'] : [];
@@ -234,26 +234,26 @@ if (
 ) {
     $errors[] = 'The Studio PIN does not carry the exact browser proof members.';
 }
-$archiveSha256 = '1554b8495c93fc6f209ccb1e56c4a58a49c66532618eca40737e6999d827eecb';
-$archiveFile = 'studio-browser-0.1.0-beta.9-' . substr($archiveSha256, 0, 16) . '.tar';
-$archiveTag = 'studio-v0.1.0-beta.9';
+$archiveSha256 = '5de8b35bd4644145298ac9db8bb20a78d94da9696f34dabc27c4ad389b0fefca';
+$archiveFile = 'studio-browser-0.1.0-beta.11-' . substr($archiveSha256, 0, 16) . '.tar';
+$archiveTag = 'studio-v0.1.0-beta.11';
 $downloadRoot = 'https://github.com/kumwe/studio/releases/download/' . $archiveTag . '/';
 $expectedArchivePin = [
-    'archive_stem' => 'studio-browser-0.1.0-beta.9',
+    'archive_stem' => 'studio-browser-0.1.0-beta.11',
     'status' => 'verified-publication',
     'archive_file' => $archiveFile,
-    'archive_bytes' => 1483776,
+    'archive_bytes' => 1521152,
     'archive_budget_bytes' => 2097152,
     'archive_sha256' => $archiveSha256,
-    'archive_sha512' => '529126b2f33eeffd0543926e07279980b77d93852466063f93b4d0c12c6c3fcc'
-        . 'bedf9a4152dcd1c1906f44f1bc10414c482a1e031660650eceb7c89c36a956a5',
-    'archive_integrity' => 'sha512-UpEmsvM+7/0FQ5JuByeZgLd9k4UkZgY/k7TQwSxsP8y+35pBUtzRwZBvR'
-        . 'PG8EEFMSCoeAxZgZQ7Ot8icNqlWpQ==',
-    'manifest_sha256' => 'bf45b029e7b17c8af93e96735a8e925a214612419e1b4c1db95fd60757b9fb06',
+    'archive_sha512' => 'd2ddde845f082341806d59c127f065bcba4f81c9f0d70a8050c37cd5e8abd2d9'
+        . '97e5b47e181cf75790bd34879bcf87c69c5338f6e0d9435810f6b3e30f2a58e7',
+    'archive_integrity' => 'sha512-0t3ehF8II0GAbVnBJ/BlvLpPgcnw1wqAUMN81eir0tmX5bR+GBz3V5C9N'
+        . 'Iebz4fGnFM49uDZQ1gQ9rPjDypY5w==',
+    'manifest_sha256' => '95f797128c6cdcfd98af6137c954ac953f25c8a5b2976ac5be7d62f351f3f709',
     'member_count' => 74,
     'checksum_file' => $archiveFile . '.sha256',
-    'checksum_bytes' => 115,
-    'checksum_sha256' => 'dd29a83b8e86f7889bda21387c68fdd47929f25f52d20331504d1988c9d9c478',
+    'checksum_bytes' => 116,
+    'checksum_sha256' => 'c71282fa38c727c16d1c685485ecb66c0b843533ba871bccb6bfefa1279cc725',
     'publication_status' => 'available',
     'tag' => $archiveTag,
     'release_url' => 'https://github.com/kumwe/studio/releases/tag/' . $archiveTag,
@@ -299,9 +299,9 @@ foreach ($resolvedAssets as $entry) {
 $browserRelease = is_array($browser['release'] ?? null) ? $browser['release'] : [];
 if (
     array_keys($assetRoles) !== ['browser-module', 'enhancement-runtime']
-    || ($browserRelease['version'] ?? null) !== '0.1.0-beta.9'
+    || ($browserRelease['version'] ?? null) !== '0.1.0-beta.11'
 ) {
-    $errors[] = 'The package must contain both exact Studio beta.9 browser runtime assets.';
+    $errors[] = 'The package must contain both exact Studio beta.11 browser runtime assets.';
 }
 
 $manifestAssets = is_array($browser['assets'] ?? null) ? $browser['assets'] : [];
@@ -434,7 +434,7 @@ $expectedRoots = ['CHANGELOG.md', 'CHARTER.md', 'LICENSE', 'README.md',
 if ($actualRoots !== $expectedRoots) {
     $errors[] = 'Archive roots differ: ' . implode(', ', $actualRoots);
 }
-if (count($expected) !== 460 + count($governanceFiles)) {
+if (count($expected) !== 466 + count($governanceFiles)) {
     $errors[] = 'The reviewed package file set no longer matches the reviewed runtime plus governance inventory.';
 }
 foreach (array_diff_key($expected, $actual) as $relative => $_) {
@@ -449,5 +449,5 @@ if ($errors !== []) {
     exit(1);
 }
 
-echo "Composer archive verified: " . count($expected) . " files, 76 public types, 55 Studio schemas, 301 corpus files, "
+echo "Composer archive verified: " . count($expected) . " files, 76 public types, 55 Studio schemas, 307 corpus files, "
     . "14 redistribution files, and a non-vendored 74-member outer-archive proof.\n";

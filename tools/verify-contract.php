@@ -141,13 +141,13 @@ $source = is_array($pin['source'] ?? null) ? $pin['source'] : [];
 if (
     ($source['repository'] ?? null) !== 'https://github.com/kumwe/studio'
     || ($source['kind'] ?? null) !== 'provenance-backed-npm-release'
-    || ($source['release'] ?? null) !== '0.1.0-beta.9'
+    || ($source['release'] ?? null) !== '0.1.0-beta.11'
     || ($source['release'] ?? null) !== ($release['release'] ?? null)
-    || ($source['commit'] ?? null) !== '883f00ce1dd797e0d4b772660fe0d61e25a71d33'
+    || ($source['commit'] ?? null) !== '6b1068000ee21044db2136c51a24aec2f8506506'
     || ($source['workflow'] ?? null)
-        !== 'https://github.com/kumwe/studio/actions/runs/36611400848/attempts/1'
+        !== 'https://github.com/kumwe/studio/actions/runs/37772225944/attempts/1'
 ) {
-    $errors[] = 'PIN.json does not name the exact provenance-backed Studio beta.9 publication.';
+    $errors[] = 'PIN.json does not name the exact provenance-backed Studio beta.11 publication.';
 }
 if (
     ($releasePin['release'] ?? null) !== ($release['release'] ?? null)
@@ -187,7 +187,7 @@ if ($actualPackageNames !== $packageNames) {
 }
 foreach ($packageMap as $name => $version) {
     if (!is_string($name) || $version !== ($release['release'] ?? null)) {
-        $errors[] = 'Every Studio package must use the exact coordinated beta.9 version.';
+        $errors[] = 'Every Studio package must use the exact coordinated beta.11 version.';
     }
 }
 
@@ -279,26 +279,26 @@ if (
 
 $readiness = is_array($pin['release_readiness'] ?? null) ? $pin['release_readiness'] : [];
 $blockers = is_array($readiness['blockers'] ?? null) ? $readiness['blockers'] : [];
-$archiveSha256 = '1554b8495c93fc6f209ccb1e56c4a58a49c66532618eca40737e6999d827eecb';
-$archiveFile = 'studio-browser-0.1.0-beta.9-' . substr($archiveSha256, 0, 16) . '.tar';
-$archiveTag = 'studio-v0.1.0-beta.9';
+$archiveSha256 = '5de8b35bd4644145298ac9db8bb20a78d94da9696f34dabc27c4ad389b0fefca';
+$archiveFile = 'studio-browser-0.1.0-beta.11-' . substr($archiveSha256, 0, 16) . '.tar';
+$archiveTag = 'studio-v0.1.0-beta.11';
 $downloadRoot = 'https://github.com/kumwe/studio/releases/download/' . $archiveTag . '/';
 $expectedArchivePin = [
-    'archive_stem' => 'studio-browser-0.1.0-beta.9',
+    'archive_stem' => 'studio-browser-0.1.0-beta.11',
     'status' => 'verified-publication',
     'archive_file' => $archiveFile,
-    'archive_bytes' => 1483776,
+    'archive_bytes' => 1521152,
     'archive_budget_bytes' => 2097152,
     'archive_sha256' => $archiveSha256,
-    'archive_sha512' => '529126b2f33eeffd0543926e07279980b77d93852466063f93b4d0c12c6c3fcc'
-        . 'bedf9a4152dcd1c1906f44f1bc10414c482a1e031660650eceb7c89c36a956a5',
-    'archive_integrity' => 'sha512-UpEmsvM+7/0FQ5JuByeZgLd9k4UkZgY/k7TQwSxsP8y+35pBUtzRwZBvR'
-        . 'PG8EEFMSCoeAxZgZQ7Ot8icNqlWpQ==',
-    'manifest_sha256' => 'bf45b029e7b17c8af93e96735a8e925a214612419e1b4c1db95fd60757b9fb06',
+    'archive_sha512' => 'd2ddde845f082341806d59c127f065bcba4f81c9f0d70a8050c37cd5e8abd2d9'
+        . '97e5b47e181cf75790bd34879bcf87c69c5338f6e0d9435810f6b3e30f2a58e7',
+    'archive_integrity' => 'sha512-0t3ehF8II0GAbVnBJ/BlvLpPgcnw1wqAUMN81eir0tmX5bR+GBz3V5C9N'
+        . 'Iebz4fGnFM49uDZQ1gQ9rPjDypY5w==',
+    'manifest_sha256' => '95f797128c6cdcfd98af6137c954ac953f25c8a5b2976ac5be7d62f351f3f709',
     'member_count' => 74,
     'checksum_file' => $archiveFile . '.sha256',
-    'checksum_bytes' => 115,
-    'checksum_sha256' => 'dd29a83b8e86f7889bda21387c68fdd47929f25f52d20331504d1988c9d9c478',
+    'checksum_bytes' => 116,
+    'checksum_sha256' => 'c71282fa38c727c16d1c685485ecb66c0b843533ba871bccb6bfefa1279cc725',
     'publication_status' => 'available',
     'tag' => $archiveTag,
     'release_url' => 'https://github.com/kumwe/studio/releases/tag/' . $archiveTag,
@@ -583,8 +583,8 @@ if (
         }
     }
 }
-if (count($corpusSeen) !== 301) {
-    $errors[] = 'The Studio corpus manifest must name exactly 301 files.';
+if (count($corpusSeen) !== 307) {
+    $errors[] = 'The Studio corpus manifest must name exactly 307 files.';
 }
 
 $corpusDigest = is_file($corpusManifestPath) ? sri($corpusManifestPath) : '';
