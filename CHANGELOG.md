@@ -9,6 +9,14 @@ Delivered, repository-verified behaviour. Current development priorities are in
 - Replace completed handoff instructions with a durable release record; preserve all API, Studio
   pin, corpus and archive checks and the ongoing Twig integration objective.
 
+## 0.9.0 — 2026-12-12
+
+- Adopt Studio `0.1.0-beta.14` from `83fac0b49c7cf91b8becbed507ded288c034b5b4`.
+  Vite 8.4.2 changes the browser and rich-text output. Update host asset URLs and integrity
+  hashes together. The PHP API, wire protocol, schemas and conformance corpus are unchanged.
+- Verify the eight published npm tarballs and their provenance, plus the released browser archive
+  and detached checksum.
+
 ## 0.8.0 — 2026-12-12
 
 - Adopt Studio `0.1.0-beta.13` from `3cdcce41a30c607d91615054c4a1f385a411699c`.
