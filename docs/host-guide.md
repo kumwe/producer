@@ -399,7 +399,7 @@ $locator = StudioBrowserAssetLocator::npmPackages('https://cdn.jsdelivr.net/npm'
 
 $module = $locator->locate('browser-module');
 echo $module->scriptElement();
-// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.9/dist/browser/assets/studio-browser-….min.js"
+// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.11/dist/browser/assets/studio-browser-….min.js"
 //         integrity="sha256-…" crossorigin="anonymous"></script>
 ```
 
@@ -408,6 +408,23 @@ fails in the browser instead of running. Plain HTTP is admitted only for loopbac
 hosts; user information, queries, fragments, traversing segments and wildcards are refused. The
 published-page enhancement runtime is located the same way (`locate('enhancement-runtime')`) and
 renders as a deferred, integrity-checked classic script.
+
+### Admitting host blocks inside core layouts
+
+For a hosted section, stack, grid or columns that accepts host blocks, put `coreLayout` on
+the target in the authoritative start snapshot. See the
+[pinned example](../resources/studio-contract/testkit/fixtures/authoring-target.core-layout.example.json).
+Declare every non-layout child as a required `block-definition` contribution on the same
+target. Producer checks the document shape. Studio checks the dependency and lock agreement
+when mounting, and the host must enforce its own permissions and slot policy when saving.
+
+At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.11`
+with those exact options, including the ordered renderer requirements. Store the resulting
+definitions in the host catalog and lock their revisions in the session. Regenerate them
+and migrate stored locks when the options change. Production `layout-*-r1` locks cannot
+identify host-extended layouts. Before migrating, check for unsupported `design` properties
+and incompatible production pattern locks as described in
+[Studio ADR 0038](https://github.com/kumwe/studio/blob/6b1068000ee21044db2136c51a24aec2f8506506/docs/decisions/0038-host-extended-core-layout-revision.md).
 
 ### Emitting the deployment pair
 

@@ -28,11 +28,18 @@ final class StudioContractResources
     private const MAX_RESOURCE_BYTES = 1048576;
 
     /**
+     * Studio's published budget for the authoring module alone.
+     *
+     * @since 0.7.0
+     */
+    private const MAX_BROWSER_MODULE_BYTES = 1114112;
+
+    /**
      * Exact published, non-vendored Studio outer-archive byte count.
      *
      * @since 0.2.0
      */
-    private const BROWSER_ARCHIVE_BYTES = 1483776;
+    private const BROWSER_ARCHIVE_BYTES = 1521152;
 
     /**
      * Studio's fixed outer-archive publication budget.
@@ -54,7 +61,7 @@ final class StudioContractResources
      * @since 0.2.0
      */
     private const BROWSER_ARCHIVE_SHA256 =
-        '1554b8495c93fc6f209ccb1e56c4a58a49c66532618eca40737e6999d827eecb';
+        '5de8b35bd4644145298ac9db8bb20a78d94da9696f34dabc27c4ad389b0fefca';
 
     /**
      * Exact published Studio outer-archive SHA-512.
@@ -62,15 +69,15 @@ final class StudioContractResources
      * @since 0.2.0
      */
     private const BROWSER_ARCHIVE_SHA512 =
-        '529126b2f33eeffd0543926e07279980b77d93852466063f93b4d0c12c6c3fcc'
-        . 'bedf9a4152dcd1c1906f44f1bc10414c482a1e031660650eceb7c89c36a956a5';
+        'd2ddde845f082341806d59c127f065bcba4f81c9f0d70a8050c37cd5e8abd2d9'
+        . '97e5b47e181cf75790bd34879bcf87c69c5338f6e0d9435810f6b3e30f2a58e7';
 
     /**
      * Exact reviewed detached-checksum byte count.
      *
      * @since 0.2.0
      */
-    private const BROWSER_CHECKSUM_BYTES = 115;
+    private const BROWSER_CHECKSUM_BYTES = 116;
 
     /**
      * Exact reviewed detached-checksum SHA-256.
@@ -78,7 +85,7 @@ final class StudioContractResources
      * @since 0.2.0
      */
     private const BROWSER_CHECKSUM_SHA256 =
-        'dd29a83b8e86f7889bda21387c68fdd47929f25f52d20331504d1988c9d9c478';
+        'c71282fa38c727c16d1c685485ecb66c0b843533ba871bccb6bfefa1279cc725';
 
     /**
      * Static utility; never instantiated.
@@ -1087,6 +1094,11 @@ final class StudioContractResources
      */
     private static function fileBytes(string $path): string
     {
+        // The executable module can exceed the JSON cap even during the first PIN read,
+        // before the browser manifest is trusted. Never take a read limit from that file.
+        $maxBytes = preg_match('~/browser/assets/studio-browser-[a-f0-9]{16}\.min\.js\z~', $path) === 1
+            ? self::MAX_BROWSER_MODULE_BYTES
+            : self::MAX_RESOURCE_BYTES;
         $pathStat = @lstat($path);
         if (!is_array($pathStat) || !self::regularFileStat($pathStat)) {
             throw new \RuntimeException('A required Studio package file is missing or linked: ' . $path);
@@ -1101,15 +1113,15 @@ final class StudioContractResources
                 !is_array($before)
                 || !self::regularFileStat($before)
                 || !self::sameFileIdentity($pathStat, $before)
-                || $before['size'] > self::MAX_RESOURCE_BYTES
+                || $before['size'] > $maxBytes
             ) {
                 throw new \RuntimeException('A Studio package file changed or exceeds its byte bound: ' . $path);
             }
-            $bytes = stream_get_contents($handle, self::MAX_RESOURCE_BYTES + 1);
+            $bytes = stream_get_contents($handle, $maxBytes + 1);
             $after = fstat($handle);
             if (
                 !is_string($bytes)
-                || strlen($bytes) > self::MAX_RESOURCE_BYTES
+                || strlen($bytes) > $maxBytes
                 || !is_array($after)
                 || !self::sameFileSnapshot($before, $after)
             ) {
