@@ -1,0 +1,166 @@
+name: Verify the Studio beta.14 import
+on:
+  push:
+    branches: [integration/studio-beta14]
+permissions:
+  contents: read
+jobs:
+  importer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: producer
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: kumwe/studio
+          ref: refs/tags/studio-v0.1.0-beta.14
+          path: studio
+          persist-credentials: false
+      - name: Check source identities
+        run: |
+          test "$(git -C studio rev-parse HEAD)" = '83fac0b49c7cf91b8becbed507ded288c034b5b4'
+          git -C producer diff --exit-code '2e4aabd6d431cad0403bb644b78c637de6987bab' HEAD -- . ':(exclude).github/workflows/verify-studio-beta14.yml'
+      - name: Install Studio verification dependencies
+        uses: ./studio/.github/actions/setup-studio
+        with:
+          working-directory: studio
+      - uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240
+        with:
+          php-version: '8.5'
+          extensions: json, mbstring, simplexml, tokenizer, xmlwriter, zip
+          coverage: none
+          tools: composer:2.10.3
+      - name: Verify eight public tarballs, attestations and both published browser assets
+        run: |
+          mkdir downloads
+          node --input-type=module <<'MODULE'
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { resolve } from 'node:path';
+          import assert from 'node:assert/strict';
+          const studio=resolve('studio');
+          const dest=resolve('downloads');
+          const producer=resolve('producer');
+          const { collectProvenanceEvidence }=await import(studio+'/scripts/verify-published-release.mjs');
+          const version='0.1.0-beta.14';
+          const commit='83fac0b49c7cf91b8becbed507ded288c034b5b4';
+          const workflow='https://github.com/kumwe/studio/actions/runs/48992644209';
+          const tag='studio-v'+version;
+          const json=path=>JSON.parse(readFileSync(path,'utf8'));
+          const hash=(v,alg='sha256',enc='hex')=>createHash(alg).update(v).digest(enc);
+          const sha=path=>hash(readFileSync(path));
+          const get=url=>execFileSync('curl',['--proto','=https','--retry','4','--retry-all-errors','--max-time','60','-fsSL',url],{maxBuffer:8*1024*1024});
+          const getJson=url=>JSON.parse(get(url));
+          const source={commit,repository:'https://github.com/kumwe/studio',workflow};
+          const release=json(studio+'/studio-release.json');
+          assert.equal(release.release,version);
+          const packages=[];
+          const registry='https://registry.npmjs.org/';
+          const names=['studio-core','studio-media','studio-preview','studio-protocol','studio-renderer-web','studio-rich-text','studio','studio-testkit'];
+          assert.deepEqual(Object.keys(release.packages).sort(),names.map(n=>'@kumwe/'+n).sort());
+          for(const local of names){
+            const name='@kumwe/'+local;
+            const doc=getJson(registry+name+'/'+version);
+            assert.equal(doc.name,name);assert.equal(doc.version,version);
+            const {tarball,integrity,shasum,attestations}=doc.dist;
+            assert.equal(tarball,registry+name+'/-/'+local+'-'+version+'.tgz');
+            assert.ok(attestations.url.startsWith(registry+'-/npm/v1/attestations/'));
+            const bytes=get(tarball);
+            assert.equal(hash(bytes,'sha1'),shasum);
+            assert.equal('sha512-'+hash(bytes,'sha512','base64'),integrity);
+            const attestation=getJson(attestations.url);
+            const result=await collectProvenanceEvidence(attestation,{approved:{sha512:hash(bytes,'sha512')},name,provenanceCommit:commit,version,workflowPath:'.github/workflows/version-packages.yml'});
+            assert.deepEqual(result.failures,[]);
+            assert.equal(result.sourceCommit,commit);
+            writeFileSync(dest+'/'+local+'.tgz',bytes);
+            packages.push({name,version,tarball,sha256:hash(bytes),shasum,integrity,bytes:bytes.length,attestation:attestations.url});
+            console.log('Verified',name,version,integrity);
+          }
+          const manifest=execFileSync('tar',['-xOf',dest+'/studio.tgz','package/dist/browser/studio-assets.json']);
+          const gh=getJson('https://api.github.com/repos/kumwe/studio/releases/tags/'+tag);
+          assert.equal(gh.draft,false);assert.equal(gh.prerelease,true);assert.equal(gh.tag_name,tag);
+          const archiveStem='studio-browser-'+version;
+          const item=gh.assets.find(x=>x.name.startsWith(archiveStem+'-')&&x.name.endsWith('.tar'));
+          assert.ok(item&&item.digest.startsWith('sha256:'));
+          const file=archiveStem+'-'+item.digest.slice(7,23)+'.tar';assert.equal(item.name,file);
+          const other=gh.assets.find(x=>x.name===file+'.sha256');assert.ok(other);
+          const archiveUrl=source.repository+'/releases/download/'+tag+'/'+file;
+          const checksumUrl=archiveUrl+'.sha256';assert.equal(item.browser_download_url,archiveUrl);assert.equal(other.browser_download_url,checksumUrl);
+          const raw=get(archiveUrl), check=get(checksumUrl);
+          assert.equal('sha256:'+hash(raw),item.digest);assert.equal('sha256:'+hash(check),other.digest);
+          assert.equal(check.toString(),hash(raw)+'  '+file+'\n');
+          writeFileSync(dest+'/'+file,raw);writeFileSync(dest+'/'+file+'.sha256',check);
+          const members=execFileSync('tar',['-tf',dest+'/'+file],{encoding:'utf8'}).trim().split('\n').length;
+          assert.equal(members,74);assert.ok(raw.length<=2097152);
+          const candidate={archive:{file,bytes:raw.length,budgetBytes:2097152,sha256:hash(raw),sha512:hash(raw,'sha512'),integrity:'sha512-'+hash(raw,'sha512','base64'),manifestSha256:hash(manifest),members},checksum:{file:file+'.sha256',bytes:check.length,sha256:hash(check)}};
+          const browserArchive={archiveStem,status:'verified-publication',candidate,publication:{status:'available',tag,releaseUrl:source.repository+'/releases/tag/'+tag,archiveUrl,checksumUrl}};
+          const next={kind:'studio-npm-publication-evidence',release:version,source,packages,browserArchive};
+          console.log('Verified published GitHub archive and detached checksum',file,candidate.archive.sha256);
+          process.chdir(producer);
+          const old=json('tools/studio-0.1.0-beta.13-evidence.json');
+          const before=old.browserArchive.candidate, after=next.browserArchive.candidate;
+          const assets=json('resources/studio-contract/browser/studio-assets.json').assets,replacements=JSON.parse(manifest).assets;
+          const terms=[
+           ['0.8.0','0.9.0'],['beta.13','beta.14'],[old.source.commit,next.source.commit],[old.source.workflow,next.source.workflow],
+           [before.archive.sha256,after.archive.sha256],[before.archive.manifestSha256,after.archive.manifestSha256],
+           [before.checksum.sha256,after.checksum.sha256],[String(before.archive.bytes),String(after.archive.bytes)],
+           [String(assets[0].bytes),String(replacements[0].bytes)],[assets[1].integrity,replacements[1].integrity],
+           [sha('resources/studio-contract/studio-release.json'),sha(studio+'/studio-release.json')]
+          ];
+          for(const k of ['sha512','integrity']){
+           const oldValue=before.archive[k],newValue=after.archive[k];
+           terms.push([oldValue.slice(0,64),newValue.slice(0,64)],[oldValue.slice(64),newValue.slice(64)]);
+          }
+          const files=['README.md','docs/host-agreement.md','docs/releasing.md','docs/host-guide.md','tools/import-studio-contract.php','tools/verify-contract.php','tools/verify-archive.php','tests/Case/StudioContractResourcesTest.php','smoke.php','src/Schema/StudioContractResources.php','resources/capabilities/v1.json','resources/public-api/v1.json','resources/service-map/v1.json'];
+          const identifiers=[...files.filter(f=>f.endsWith('.json')),'resources/studio-contract/PIN.json'];
+          const original=identifiers.map(sha);
+          const rewrite=path=>writeFileSync(path,terms.reduce((s,[a,b])=>s.replaceAll(a,()=>b),readFileSync(path,'utf8')));
+          files.forEach(rewrite);
+          const evidence=resolve('tools/studio-'+version+'-evidence.json');
+          writeFileSync(evidence,JSON.stringify(next,null,2)+'\n');
+          execFileSync('php',['tools/import-studio-contract.php',studio,evidence,dest+'/studio.tgz',dest+'/studio-renderer-web.tgz',dest+'/'+after.archive.file,dest+'/'+after.checksum.file],{stdio:'inherit'});
+          identifiers.forEach((path,i)=>terms.push([original[i],sha(path)]));
+          rewrite('docs/release-record.md');
+          const log=readFileSync('CHANGELOG.md','utf8');
+          const section=['## 0.9.0 — 2026-12-12','','- Adopt Studio `'+version+'` from `'+next.source.commit+'`.','  Vite 8.4.2 changes the browser and rich-text output. Update host asset URLs and integrity','  hashes together. The PHP API, wire protocol, schemas and conformance corpus are unchanged.','- Verify the eight published npm tarballs and their provenance, plus the released browser archive','  and detached checksum.','','## 0.8.0 —'].join('\n');
+          writeFileSync('CHANGELOG.md',log.replace('## 0.8.0 —',section));
+          MODULE
+      - name: Review exact imported file set
+        working-directory: producer
+        run: |
+          git rm .github/workflows/verify-studio-beta14.yml
+          git add CHANGELOG.md README.md docs/host-{agreement,guide}.md docs/{release-record,releasing}.md resources/{studio-contract,capabilities,public-api,service-map} smoke.php src/Schema/StudioContractResources.php tests/Case/StudioContractResourcesTest.php tools/{import-studio-contract,verify-archive,verify-contract}.php tools/studio-0.1.0-beta.14-evidence.json
+          git diff --cached --check
+          git diff --cached --stat
+          php tools/verify-contract.php
+          php tools/verify-release-ready.php
+          php tools/verify-governance.php
+      - name: Verify candidate and archive
+        working-directory: producer
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          php tools/check.php
+          php tools/verify-clean-consumer.php
+          bash tools/test-release-on-record.sh
+          bash tools/test-configure-release-repositories.sh
+      - name: Output the reviewed public release files with Git object identities
+        working-directory: producer
+        run: |
+          set -euo pipefail
+          git diff --exit-code
+          echo "PIN-TREE $(git rev-parse HEAD^{tree}) $(git write-tree)"
+          while IFS=$'\t' read -r status path; do
+            if [ "$status" = D ]; then
+              echo "PIN-DELETE $path"
+            else
+              blob=$(git rev-parse ":$path")
+              echo "PIN-FILE $blob $path"
+              git cat-file blob "$blob" | base64 -w 4096 | sed "s/^/PIN-BYTES $blob /"
+            fi
+          done < <(git diff --cached --name-status --no-renames)
+          echo "PIN-END"
