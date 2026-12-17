@@ -10,7 +10,7 @@ namespace Kumwe\Producer\Css;
  * A byte-for-byte port of the reference renderer's BASE_CSS: the
  * data-attribute presentation vocabulary, the layout primitives, the
  * component scaffolding, and the prefers-reduced-motion overrides. It is a
- * constant — no per-request computation and no stored styles ever reach it.
+ * fixed vocabulary per profile. No stored styles ever reach it.
  *
  * @since   0.1.0
  */
@@ -29,6 +29,48 @@ final class BaseStylesheet
 CSS;
 
     /**
+     * Studio visual profile additions. Only trusted static selectors from
+     * renderer-web's presentation-css.ts may appear here.
+     *
+     * @since   0.9.0+ (unreleased)
+     */
+    private const VISUAL_CSS = '[data-studio-align=start]{text-align:start}'
+        . '[data-studio-align=stretch]{justify-self:stretch}'
+        . '[data-studio-scroll=snap]>[data-studio-layout]>*{scroll-snap-align:start}'
+        . '[data-studio-marker] *:is(ul,ol)>li{list-style:inherit}'
+        . '[data-studio-marker=check] *:is(ul,ol){list-style:"✓  "}'
+        . '[data-studio-marker=disc] *:is(ul,ol){list-style:disc}'
+        . '[data-studio-marker=decimal] *:is(ul,ol){list-style:decimal}'
+        . '[data-studio-marker=none] *:is(ul,ol){list-style:none}'
+        . '[data-studio-collection=cards],[data-studio-collection=grid]{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr))}'
+        . '[data-studio-collection=cards]>article{border:1px solid;border-radius:.75rem;padding:1rem}'
+        . '[data-studio-collection=list]>article{padding-block:.65rem;border-block-end:1px solid}'
+        . '[data-studio-collection=slideshow]{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}'
+        . '[data-studio-collection=slideshow]>article{flex:0 0 100%;scroll-snap-align:start}'
+        . '[data-studio-block=card]>article>figure{margin:0}'
+        . '[data-studio-navigation] [aria-current=page]{font-weight:bold;text-decoration:underline}'
+        . '[data-studio-navigation] [data-studio-navigation-children][hidden]{display:none}'
+        . '[data-studio-navigation=navbar]>ul{width:100%;justify-content:space-between}'
+        . '[data-studio-navigation=dotnav]>ul>li{list-style:disc inside}'
+        . '[data-studio-navigation=dropnav]>ul{flex-direction:column}'
+        . '[data-studio-navigation=pagination]>ul>li{padding:.4em .7em;border:1px solid;border-radius:.3em}'
+        . '[data-studio-navigation=subnav]>ul>li+li{padding-inline-start:.75em;border-inline-start:1px solid}'
+        . '[data-studio-navigation=thumbnav]>ul>li{padding:.75em;border-radius:.5em;background:color-mix(in srgb,currentColor 10%,transparent)}'
+        . '[data-studio-popover-placement=left]>[data-studio-popover-panel]{inset-block-start:0;inset-inline:auto 100%}'
+        . '[data-studio-popover-placement=right]>[data-studio-popover-panel]{inset-block-start:0;inset-inline-start:100%}'
+        . '[data-studio-popover-placement=bottom]>[data-studio-popover-panel]{margin-block-start:.5rem}'
+        . '[data-studio-popover-presentation=dropbar]>[data-studio-popover-panel]{inline-size:100%;box-sizing:border-box}'
+        . '[data-studio-popover-presentation=dropdown]>[data-studio-popover-panel]{box-shadow:0 .4rem 1rem #0003;border-radius:.5em}'
+        . '[data-studio-popover-presentation=tooltip]>[data-studio-popover-panel]{background:CanvasText;color:Canvas;font-size:.875em;padding:.5em;border-radius:.3em}'
+        . '[data-studio-rich-text-callout]{padding:.75em 1em;border-inline-start:.2em solid var(--studio-tone,#9cc9fc);background:color-mix(in srgb,var(--studio-tone,#9cc9fc) 12%,transparent)}'
+        . 'mark[data-studio-tone]{background:var(--studio-tone,#e3d2ff);color:#10243d}'
+        . '[data-studio-tone=info]{--studio-tone:#9cc9fc}'
+        . '[data-studio-tone=danger]{--studio-tone:#ffada6}'
+        . '[data-studio-tone=success]{--studio-tone:#89e7bd}'
+        . '[data-studio-tone=warning]{--studio-tone:#ffd389}'
+        . '@media (prefers-reduced-motion:reduce){[data-studio-spinner]{animation:none}}';
+
+    /**
      * Static vocabulary holder; never instantiated.
      *
      * @since   0.1.0
@@ -38,14 +80,17 @@ CSS;
     }
 
     /**
-     * The base stylesheet: identical bytes on every call within a Producer
-     * release — no input, clock, or configuration influences it.
+     * The base stylesheet. The visual profile scopes cover positioning to
+     * the direct background image, leaving nested content images alone.
      *
+     * @param   bool  $visualStyles  Use the same profile as RenderContext.
      * @return  string  The complete static base stylesheet text.
      * @since   0.1.0
      */
-    public static function css(): string
+    public static function css(bool $visualStyles = false): string
     {
-        return self::CSS;
+        return $visualStyles
+            ? str_replace('[data-studio-cover] img', '[data-studio-cover]>img', self::CSS) . self::VISUAL_CSS
+            : self::CSS;
     }
 }

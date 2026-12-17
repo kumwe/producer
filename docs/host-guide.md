@@ -229,12 +229,41 @@ absent:
 - `policy` — `Fallback` for draft/preview; `RequireRegistered` for published output. Strict policy
   derives each node's type/version/revision from `dependencyLock` and refuses an absent,
   ambiguous, or unregistered coordinate before returning markup.
+- `visualStyles` defaults to `false` so existing integrations retain the exact markup and CSS
+  from the pinned Studio release. Read the rollout steps below before opting in.
 
 In draft/preview fallback policy, an unresolved block renders the bounded, labeled semantic
 fallback (`Unsupported Studio block …`) and everything else still works. Published rendering is
 different by design: the trusted host explicitly registers each exact `BlockCoordinate`, after its
 own owner, signature, definition, and integrity checks, and strict policy fails closed if any lock
 does not resolve. Renderer implementations never self-declare or widen their authority.
+
+### Previewing the updated Studio styles
+
+Pass `visualStyles: true` to the existing `RenderContext` in both preview and public rendering
+when testing against the matching Studio renderer. Keep your binding and media callbacks,
+dependency checks and publication policy. Include this choice in rendered-page and asset cache
+keys. Deliver the new `RenderResult::css` bytes with their own integrity hash. Hosts that supply
+the base sheet separately can call `BaseStylesheet::css(visualStyles: true)`.
+
+This enables viewport-specific layout and image fit, focal points, card surfaces, captions,
+decorative library icons, text styling and motion. A card's leading decorative icon stays an
+independent child in the actions slot, with its own identity, binding and preview marker.
+Only fixed library paths become SVG. A denied media URL produces no image framing styles.
+
+The renderer reads optional `typography.heading` and `typography.body` from a node. Each can
+select a six-digit RGB colour, a local font, weight, style and decoration. The animation kind
+remains in `properties.design.animation`. Optional `motion` settings control direction,
+distance (1–150 px), duration (100–5000 ms), delay (0–5000 ms) and easing. Scroll-driven
+parallax uses direction and distance. All effects respect reduced motion.
+
+**Deployment dependency.** This checkout still pins Studio `0.1.0-beta.14`. That schema
+rejects the new `typography` and `motion` fields. The visual option changes rendering only.
+Keep validating incoming documents against the pinned schema. Before enabling these controls
+in a hosted session, import the matching Studio contract release, update authoring assets and
+verify that the host can round-trip each field through save, reload, preview and publication.
+Only then advertise the corresponding capability, `studio.renderer/typography` or
+`studio.renderer/motion`, at version `1.0.0`. Omit each capability until its full path works.
 
 ### Embedding with Twig
 

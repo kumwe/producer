@@ -135,9 +135,10 @@ final class LayoutBlocks implements BlockRenderer
      */
     private function responsiveLayout(\stdClass $node, string $kind, string $scope, RenderState $state): string
     {
-        $compact = Properties::integerProperty(Properties::property($node, 'columns'), 1, 12, 1);
         $responsive = $node->responsive ?? null;
         $columns = $responsive instanceof \stdClass ? ($responsive->columns ?? null) : null;
+        $compactValue = $state->context->visualStyles && $columns instanceof \stdClass ? ($columns->compact ?? null) : null;
+        $compact = Properties::integerProperty($compactValue ?? Properties::property($node, 'columns'), 1, 12, 1);
         $mediumValue = $columns instanceof \stdClass ? ($columns->medium ?? null) : null;
         $expandedValue = $columns instanceof \stdClass ? ($columns->expanded ?? null) : null;
         $medium = Properties::integerProperty($mediumValue, 1, 12, $compact);
@@ -173,7 +174,7 @@ final class LayoutBlocks implements BlockRenderer
      */
     private function cover(\stdClass $node, string $scope, RenderState $state): string
     {
-        $background = $state->resolvedMedia($state->bindingValue($node, 'background'));
+        $background = $state->resolvedImage($node, $state->bindingValue($node, 'background'));
         $overlay = Properties::stringProperty(Properties::property($node, 'overlay'), 'medium');
         $opacity = match ($overlay) {
             'none' => '0',
@@ -240,7 +241,7 @@ final class LayoutBlocks implements BlockRenderer
      */
     private function card(\stdClass $node, RenderState $state): string
     {
-        $media = $state->resolvedMedia($state->bindingValue($node, 'media'));
+        $media = $state->resolvedImage($node, $state->bindingValue($node, 'media'));
         $title = Properties::stringValue($state->bindingValue($node, 'title'));
         $summary = $state->bindingValue($node, 'summary');
         try {
@@ -254,9 +255,29 @@ final class LayoutBlocks implements BlockRenderer
                 . '" alt="' . SafeMarkup::escapeAttribute($media->altText) . '"'
                 . $media->dimensionsAttribute() . '>';
 
-        return '<article>' . $image
+        $actions = $state->slotNodes($node, 'actions');
+        $glyph = '';
+        if ($state->context->visualStyles) {
+            if ($media !== null && $media->caption !== null && $media->caption !== '') {
+                $image = '<figure>' . $image . '<figcaption>' . SafeMarkup::escapeHtml($media->caption) . '</figcaption></figure>';
+            }
+            // Lift just the first decorative library icon. Render its original
+            // node to preserve locks, authoring markers and binding identity.
+            $first = $actions[0] ?? null;
+            if (
+                $first !== null
+                && ($first->type ?? null) === BlockTypes::ICON
+                && Properties::property($first, 'decorative') === true
+                && isset(TextBlocks::CARD_ICONS[Properties::stringValue(Properties::property($first, 'name'))])
+            ) {
+                $glyph = $state->renderNodes([$first]);
+                array_shift($actions);
+            }
+        }
+
+        return '<article>' . $glyph . $image
             . '<h3 data-studio-part="heading">' . SafeMarkup::escapeHtml($title) . '</h3>'
             . '<div data-studio-part="content">' . $body . '</div>'
-            . '<div data-studio-part="action">' . $state->renderChildren($node, 'actions') . '</div></article>';
+            . '<div data-studio-part="action">' . $state->renderNodes($actions) . '</div></article>';
     }
 }

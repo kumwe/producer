@@ -137,4 +137,42 @@ final class Properties
 
         return $string === '' || $string === '0' ? $fallback : $string;
     }
+
+    /**
+     * Compile responsive styles for a trusted block renderer. The callbacks
+     * read a viewport value with base fallback and test for property presence.
+     * The renderer remains responsible for closing its vocabulary.
+     *
+     * @param   \stdClass  $node  Decoded block node.
+     * @param   callable(callable(string):mixed, callable(string):bool):string  $generate
+     *     Generate a complete rule for each viewport.
+     * @return  string  Changed rules in increasing viewport order.
+     * @since   0.9.0+ (unreleased)
+     */
+    public static function responsiveStyles(\stdClass $node, callable $generate): string
+    {
+        $properties = ($node->properties ?? null) instanceof \stdClass ? get_object_vars($node->properties) : [];
+        $responsive = ($node->responsive ?? null) instanceof \stdClass ? get_object_vars($node->responsive) : [];
+        $has = static fn (string $key): bool => array_key_exists($key, $properties) || array_key_exists($key, $responsive);
+        $css = '';
+        $previous = '';
+        foreach (['compact' => 0, 'medium' => 48, 'expanded' => 75] as $view => $width) {
+            $read = static function (string $key) use ($responsive, $properties, $view): mixed {
+                $choices = $responsive[$key] ?? null;
+                $override = $choices instanceof \stdClass ? ($choices->{$view} ?? null) : null;
+
+                return $override ?? $properties[$key] ?? null;
+            };
+            $rule = $generate($read, $has);
+            if ($rule !== $previous) {
+                $css .= $width === 0 ? $rule : '@media (width>=' . $width . 'rem){' . $rule . '}';
+            }
+            if ($responsive === []) {
+                break;
+            }
+            $previous = $rule;
+        }
+
+        return $css;
+    }
 }

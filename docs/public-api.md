@@ -28,7 +28,7 @@ Class; source: src/Canonical/CanonicalJson.php.
 
 Class; source: src/Css/BaseStylesheet.php.
 
-- css(): string
+- css(bool $visualStyles (optional)): string
 
 ## Kumwe\Producer\Css\CssException
 
@@ -313,6 +313,7 @@ Class; source: src/Render/Block/TextBlocks.php.
 
 - render(stdClass $node, string $scope, Kumwe\Producer\Render\RenderState $state): string
 - types(): array
+- Constant CARD_ICONS: untyped.
 
 ## Kumwe\Producer\Render\CompositionRenderer
 
@@ -351,6 +352,7 @@ Class; source: src/Render/Properties.php.
 - enumProperty(mixed $value, array $allowed, string $fallback): string
 - integerProperty(mixed $value, int $minimum, int $maximum, int $fallback): int
 - property(stdClass $node, string $name): mixed
+- responsiveStyles(stdClass $node, callable $generate): string
 - stringProperty(mixed $value, string $fallback): string
 - stringValue(mixed $value): string
 - stringValueOr(mixed $value, string $fallback): string
@@ -360,7 +362,7 @@ Class; source: src/Render/Properties.php.
 
 Class; source: src/Render/RenderContext.php.
 
-- __construct(bool $allowBlobMedia (optional), ?callable $resolveBinding (optional), ?callable $resolveMedia (optional), array $scopedStyles (optional), ?array $previewMarkerMap (optional), Kumwe\Producer\Render\RenderPolicy $policy (optional)): no declared return type
+- __construct(bool $allowBlobMedia (optional), ?callable $resolveBinding (optional), ?callable $resolveMedia (optional), array $scopedStyles (optional), ?array $previewMarkerMap (optional), Kumwe\Producer\Render\RenderPolicy $policy (optional), bool $visualStyles (optional)): no declared return type
 - previewMarkerFor(string $nodeId): ?string
 - Property $allowBlobMedia: bool.
 - Property $policy: Kumwe\Producer\Render\RenderPolicy.
@@ -368,6 +370,7 @@ Class; source: src/Render/RenderContext.php.
 - Property $resolveBinding: ?Closure.
 - Property $resolveMedia: ?Closure.
 - Property $scopedStyles: array.
+- Property $visualStyles: bool.
 
 ## Kumwe\Producer\Render\RenderException
 
@@ -402,12 +405,14 @@ Class; source: src/Render/RenderResult.php.
 Class; source: src/Render/RenderState.php.
 
 - __construct(Kumwe\Producer\Render\RenderContext $context, Kumwe\Producer\Render\CompositionRenderer $renderer, array $blockCoordinates (optional)): no declared return type
+- accordionGroup(stdClass $node): ?string
 - bindingResolution(stdClass $node, string $port): Kumwe\Producer\Render\BindingResolution
 - bindingValue(stdClass $node, string $port): mixed
 - enhance(string $kind, stdClass $node, string $scope, array $details (optional)): void
 - isNodeHidden(string $nodeId): bool
 - renderChildren(stdClass $node, string $slot): string
 - renderNodes(array $nodes): string
+- resolvedImage(stdClass $node, mixed $value, int $slide (optional)): ?Kumwe\Producer\Render\ResolvedMedia
 - resolvedMedia(mixed $value): ?Kumwe\Producer\Render\ResolvedMedia
 - slotNodes(stdClass $node, string $slot): array
 - Property $blockCoordinates: array.

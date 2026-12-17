@@ -5,6 +5,10 @@ Delivered, repository-verified behaviour. Current development priorities are in
 
 ## Unreleased
 
+- Add opt-in `RenderContext(visualStyles: true)` for the updated Studio renderer, including
+  responsive layouts, image framing, card icons and surfaces, text styling and motion.
+  Keep the default renderer and schema at the pinned release. See the
+  [host rollout steps](docs/host-guide.md#previewing-the-updated-studio-styles).
 - Document current package installation, live version/build badges and the Core host contract.
 - Replace completed handoff instructions with a durable release record; preserve all API, Studio
   pin, corpus and archive checks and the ongoing Twig integration objective.

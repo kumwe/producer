@@ -105,7 +105,7 @@ final class MediaBlocks implements BlockRenderer
      */
     private function image(\stdClass $node, RenderState $state): string
     {
-        $media = $state->resolvedMedia($state->bindingValue($node, 'asset'));
+        $media = $state->resolvedImage($node, $state->bindingValue($node, 'asset'));
         if ($media === null) {
             return '<p role="status">Image unavailable</p>';
         }
@@ -151,7 +151,7 @@ final class MediaBlocks implements BlockRenderer
         $references = is_array($value) ? $value : [];
         $media = [];
         foreach ($references as $reference) {
-            $item = $state->resolvedMedia($reference);
+            $item = $state->resolvedImage($node, $reference, count($media));
             if ($item !== null) {
                 $media[] = $item;
             }
@@ -159,8 +159,11 @@ final class MediaBlocks implements BlockRenderer
         $presentation = Properties::property($node, 'presentation') === 'slideshow' ? 'slideshow' : 'grid';
         $lightbox = Properties::property($node, 'lightbox') === true;
         $autoplay = Properties::property($node, 'autoplay') === true;
-        $columns = Properties::integerProperty(Properties::property($node, 'columns'), 1, 12, 4);
-        $state->css[] = '[data-studio-scope=' . $scope . ']{--studio-gallery-columns:' . $columns . '}';
+        $style = static fn (mixed $value): string => '[data-studio-scope=' . $scope . ']{--studio-gallery-columns:'
+            . Properties::integerProperty($value, 1, 12, 4) . '}';
+        $state->css[] = $state->context->visualStyles
+            ? Properties::responsiveStyles($node, static fn (callable $read): string => $style($read('columns')))
+            : $style(Properties::property($node, 'columns'));
         if ($presentation === 'slideshow' && $media !== []) {
             $state->enhance('slideshow', $node, $scope, ['autoplay' => $autoplay]);
         }

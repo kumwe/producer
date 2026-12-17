@@ -98,7 +98,7 @@ final class CompositionRenderer
         ) {
             throw new RenderException('The preview marker inventory does not match the rendered tree.');
         }
-        $parts = [BaseStylesheet::css(), ...$state->css];
+        $parts = [BaseStylesheet::css($context->visualStyles), ...$state->css];
         $css = implode('', array_values(array_filter($parts, static fn (string $part): bool => $part !== '')));
 
         return new RenderResult($html, $css, $state->enhancements);
@@ -188,8 +188,18 @@ final class CompositionRenderer
                 $state->css[] = ScopedStylesheet::compile($scope, $sheet);
             }
         }
-        $presentation = $this->presentationAttributes($node, $scope, $state);
         $type = Properties::stringValue($node->type ?? null);
+        if ($state->context->visualStyles) {
+            $state->css[] = self::blockStyles($node, $scope, $type);
+            $state->css[] = self::typographyCss($node->typography ?? null, $scope, $type);
+        }
+        $presentation = $this->presentationAttributes($node, $scope, $state);
+        if ($state->context->visualStyles && $type === BlockTypes::CARD) {
+            $appearance = Properties::enumProperty(Properties::property($node, 'appearance'), ['bordered', 'elevated'], '');
+            if ($appearance !== '') {
+                $presentation .= ' data-studio-card="' . $appearance . '"';
+            }
+        }
         $content = $this->renderType($node, $type, $scope, $state);
         $previewMarker = '';
         if ($state->context->previewMarkerMap !== null) {
@@ -212,6 +222,324 @@ final class CompositionRenderer
         }
 
         return '<div ' . $attributes . $hidden . '>' . $content . '</div>';
+    }
+
+    /**
+     * Resolve per-viewport block settings against the base property map.
+     * Emit changed rules only, including any return to the base choices.
+     *
+     * @param   \stdClass  $node   Decoded node.
+     * @param   string     $scope  CSS-safe scope generated from the node id.
+     * @param   string     $type   Full block type.
+     * @return  string  Scoped rules in compact, medium and expanded order.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function blockStyles(\stdClass $node, string $scope, string $type): string
+    {
+        $root = '[data-studio-scope=' . $scope . '][data-studio-block][data-studio-node]';
+
+        return Properties::responsiveStyles(
+            $node,
+            static fn (callable $read, callable $has): string => self::viewportStyles($type, $root, $read, $has),
+        );
+    }
+
+    /**
+     * Convert the closed block vocabulary to trusted CSS for one viewport.
+     *
+     * @param   string                  $type  Full block type.
+     * @param   string                  $root  Scoped block selector.
+     * @param   callable(string):mixed  $read  Read the effective property.
+     * @param   callable(string):bool   $has   Whether a property is present.
+     * @return  string  The scoped rule or an empty string.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function viewportStyles(string $type, string $root, callable $read, callable $has): string
+    {
+        $appearance = $read('appearance');
+        $hue = match ($read('tone')) {
+            'error', 'danger' => '#b42318',
+            'success' => '#11754b',
+            'warning' => '#965400',
+            'information' => '#1554b8',
+            'comment' => '#6845aa',
+            default => '#475569',
+        };
+
+        switch ($type) {
+            case BlockTypes::SECTION:
+            case BlockTypes::STACK:
+            case BlockTypes::COLUMNS:
+            case BlockTypes::GRID:
+                $parts = [];
+                if ($type === BlockTypes::SECTION && ($has('alignment') || $has('spacing'))) {
+                    $parts[] = 'display:grid';
+                }
+                if ($has('spacing')) {
+                    $parts[] = 'gap:' . match ($read('spacing')) {
+                        'none' => '0',
+                        'compact' => '.5rem',
+                        'spacious' => '2rem',
+                        default => '1rem',
+                    };
+                }
+                if ($has('alignment')) {
+                    $parts[] = 'align-items:' . Properties::enumProperty($read('alignment'), ['start', 'center', 'end'], 'stretch');
+                }
+                if ($type === BlockTypes::STACK && $has('direction')) {
+                    $parts[] = 'flex-direction:' . ($read('direction') === 'inline' ? 'row' : 'column');
+                }
+                if ($has('visibility')) {
+                    $parts[] = 'visibility:' . ($read('visibility') === 'hidden' ? 'hidden' : 'visible');
+                }
+
+                return $parts === [] ? '' : $root . '>[data-studio-layout]{' . implode(';', $parts) . '}';
+            case BlockTypes::CARD:
+                $surface = match ($appearance) {
+                    'bordered' => 'border:var(--studio-card-border,1px solid #8995a6);'
+                        . 'background:var(--studio-card-bordered,transparent);box-shadow:none',
+                    'elevated' => 'border:0;background:var(--studio-card-elevated,color-mix(in srgb,currentColor 6%,transparent));'
+                        . 'box-shadow:var(--studio-card-shadow,0 .5rem 1.5rem #0004,0 0 0 1px #8883)',
+                    default => 'border:0;background:transparent;box-shadow:none',
+                };
+                $padding = $appearance === 'bordered' || $appearance === 'elevated' ? 'var(--studio-card-padding,1rem)' : '0';
+
+                return $root . '{border-radius:.75rem;' . $surface . '}'
+                    . $root . ':not([data-studio-padding]){padding:' . $padding . '}'
+                    . $root . '[data-studio-inverse=true]{background:var(--studio-inverse-background,CanvasText)}';
+            case BlockTypes::CALL_TO_ACTION:
+                $action = $appearance === 'link'
+                    ? 'background:none;border:0;padding:0;color:inherit;text-decoration:underline'
+                    : 'border-radius:.45em;border:1px solid;padding:.65em 1.15em;'
+                        . ($appearance === 'secondary'
+                            ? 'background:transparent;color:inherit'
+                            : 'background:var(--studio-action-background,#2453bd);color:var(--studio-action-color,#fff);border-color:transparent');
+
+                return $root . '>:is(a,span)[data-studio-part=action]:only-child{display:inline-block;' . $action . '}';
+            case BlockTypes::BADGE:
+            case BlockTypes::LABEL:
+                $fill = match (true) {
+                    $appearance === 'soft', $type === BlockTypes::LABEL => 'background:color-mix(in srgb,' . $hue
+                        . ' 15%,transparent);color:inherit;border:0;border-inline-start:.2em solid ' . $hue,
+                    $appearance === 'outline' => 'background:none;color:inherit;border:1px solid ' . $hue,
+                    default => 'background:' . $hue . ';color:white;border:0',
+                };
+
+                return $root . '>span{padding:.2em .6em;opacity:1;' . $fill . '}';
+            case BlockTypes::CALLOUT:
+            case BlockTypes::NOTICE:
+                return $root . '>aside{border-inline-start:.25rem solid ' . $hue
+                    . ';padding:.75rem 1rem;background:color-mix(in srgb,' . $hue . ' 10%,transparent)}';
+            case BlockTypes::DIVIDER:
+                $style = Properties::enumProperty($read('style'), ['dotted', 'dashed'], 'solid');
+
+                return $root . '>hr{border:0;border-block-start:2px ' . $style . '}';
+            case BlockTypes::SPINNER:
+                $size = match ($read('size')) {
+                    'small' => '.75em',
+                    'large' => '1.5em',
+                    default => '1em',
+                };
+
+                return $root . ' [data-studio-spinner]{font-size:' . $size . '}';
+            case BlockTypes::COVER:
+                $align = Properties::enumProperty($read('alignment'), ['start', 'end'], 'center');
+
+                return $root . '>[data-studio-cover]>[data-studio-part=content]{justify-self:' . $align . '}';
+            case BlockTypes::GALLERY:
+                return $root . '>[data-studio-gallery=grid]{display:block}'
+                    . $root . '>[data-studio-gallery=grid]>div{display:grid;grid-template-columns:repeat(var(--studio-gallery-columns),minmax(0,1fr));gap:1rem}'
+                    . $root . '>[data-studio-gallery=slideshow] figure{flex:0 0 100%}';
+            case BlockTypes::DIAGRAM:
+                $colors = match ($read('theme')) {
+                    'dark' => 'background:#192337;color:#f6f7fa',
+                    'forest' => 'background:#daf2df;color:#113e29',
+                    default => 'background:#f2f4f7;color:#162130',
+                };
+
+                return $root . '>:is(pre,svg){box-sizing:border-box;max-width:100%;overflow:auto;padding:1rem;' . $colors . '}';
+            case BlockTypes::EMBED:
+                $ratio = match ($read('aspect-ratio')) {
+                    '1:1' => '1',
+                    '4:3' => '4/3',
+                    '21:9' => '21/9',
+                    default => '16/9',
+                };
+
+                return $root . '{aspect-ratio:' . $ratio . ';overflow:auto;display:grid;place-items:center;border:1px solid}';
+            case BlockTypes::MATH:
+                $mode = $read('display-mode') === false ? 'display:inline;text-align:start' : 'display:block;text-align:center';
+
+                return $root . '>[data-studio-math-source]{' . $mode . '}';
+            case BlockTypes::CODE:
+                return $read('show-line-numbers') === true
+                    ? $root . '>pre>code>span:before{content:attr(data-studio-line);display:inline-block;min-width:3ch;'
+                        . 'margin-inline-end:1em;text-align:end;opacity:.65;user-select:none}'
+                    : '';
+            default:
+                return '';
+        }
+    }
+
+    /**
+     * Match only the owning block's semantic text parts. A malformed style
+     * invalidates the whole override, including any previously parsed part.
+     *
+     * @param   mixed   $value  Optional node typography.
+     * @param   string  $scope  CSS-safe scope generated from the node id.
+     * @param   string  $type   The full block type.
+     * @return  string  Scoped rules in renderer-web display order.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function typographyCss(mixed $value, string $scope, string $type): string
+    {
+        if (
+            !$value instanceof \stdClass
+            || count((array) $value) > 2
+            || array_diff_key((array) $value, ['heading' => true, 'body' => true]) !== []
+        ) {
+            return '';
+        }
+        $heading = '[data-studio-part=heading]';
+        $content = '[data-studio-part=content]';
+        $selectors = match ($type) {
+            BlockTypes::HEADING => ['heading' => $heading],
+            BlockTypes::RICH_TEXT => ['body' => $content],
+            BlockTypes::CARD => ['heading' => 'article>' . $heading, 'body' => 'article>' . $content],
+            BlockTypes::NOTICE, BlockTypes::CALLOUT => ['heading' => 'aside>' . $heading, 'body' => 'aside>' . $content],
+            BlockTypes::ARTICLE => ['heading' => 'article>' . $heading],
+            BlockTypes::ACCORDION_ITEM => ['heading' => 'details>summary'],
+            BlockTypes::TAB => ['heading' => 'section>' . $heading],
+            BlockTypes::CALL_TO_ACTION, BlockTypes::ATTACHMENT => ['body' => ':is(a,span)[data-studio-part=action]:only-child'],
+            BlockTypes::BADGE => ['body' => '[data-studio-badge]'],
+            BlockTypes::LABEL => ['body' => '[data-studio-label]'],
+            default => [],
+        };
+        $css = '';
+        foreach (['heading', 'body'] as $part) {
+            if (!property_exists($value, $part)) {
+                continue;
+            }
+            $declarations = self::textDeclarations($value->{$part});
+            if ($declarations === null) {
+                return '';
+            }
+            if ($declarations === '' || !isset($selectors[$part])) {
+                continue;
+            }
+            $target = '[data-studio-scope=' . $scope . '][data-studio-block][data-studio-node]>' . $selectors[$part];
+            if (str_ends_with($selectors[$part], $content)) {
+                $target .= ',' . $target . ' *:is(p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th)';
+            }
+            $css .= $target . '{' . $declarations . '}';
+        }
+
+        return $css;
+    }
+
+    /**
+     * Only exact RGB colours and fixed local font, emphasis and decoration
+     * choices can become declarations. No free-form CSS or font URLs.
+     *
+     * @param   mixed  $style  One decoded heading or body override.
+     * @return  ?string  Compiled declarations or null for invalid input.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function textDeclarations(mixed $style): ?string
+    {
+        if (!$style instanceof \stdClass || count((array) $style) > 5) {
+            return null;
+        }
+        $declarations = [];
+        if (property_exists($style, 'color')) {
+            if (!is_string($style->color) || preg_match('/^#[0-9a-fA-F]{6}$/D', $style->color) !== 1) {
+                return null;
+            }
+            $declarations[] = 'color:' . $style->color;
+        }
+        $choices = [
+            'font' => ['font-family', [
+                'system' => 'system-ui,sans-serif',
+                'sans' => 'Arial,Helvetica,sans-serif',
+                'serif' => 'Georgia,serif',
+                'classic' => '"Times New Roman",Times,serif',
+                'mono' => 'ui-monospace,monospace',
+            ]],
+            'style' => ['font-style', ['normal' => 'normal', 'italic' => 'italic']],
+            'weight' => ['font-weight', ['regular' => '400', 'medium' => '500', 'bold' => '700']],
+            'decoration' => ['text-decoration', [
+                'none' => 'none',
+                'underline' => 'underline',
+                'line-through' => 'line-through',
+                'overline' => 'overline',
+            ]],
+        ];
+        foreach ($choices as $key => [$property, $allowed]) {
+            if (!property_exists($style, $key)) {
+                continue;
+            }
+            $selection = $style->{$key};
+            if (!is_string($selection) || !isset($allowed[$selection])) {
+                return null;
+            }
+            $declarations[] = $property . ':' . $allowed[$selection];
+        }
+
+        return count((array) $style) === count($declarations) ? implode(';', $declarations) : null;
+    }
+
+    /**
+     * Compile bounded animation parameters. Scroll-linked parallax includes
+     * the same time-based fallback as Studio, and every effect respects the
+     * reader's reduced-motion preference.
+     *
+     * @param   mixed   $value  Node motion parameters or the empty object.
+     * @param   string  $scope  CSS-safe scope generated from the node id.
+     * @param   string  $kind   Accepted, non-disabled design animation.
+     * @return  string  Scoped keyframes, or no rules for invalid settings.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function motionCss(mixed $value, string $scope, string $kind): string
+    {
+        $defaults = ['duration' => 450, 'delay' => 0, 'distance' => 24, 'direction' => 'up', 'easing' => 'ease-out'];
+        if (
+            !$value instanceof \stdClass
+            || count((array) $value) > count($defaults)
+            || array_diff_key((array) $value, $defaults) !== []
+        ) {
+            return '';
+        }
+        $motion = (array) $value + $defaults;
+        $duration = Properties::integerProperty($motion['duration'], 100, 5000, -1);
+        $delay = Properties::integerProperty($motion['delay'], 0, 5000, -1);
+        $distance = Properties::integerProperty($motion['distance'], 1, 150, -1);
+        $direction = Properties::enumProperty($motion['direction'], ['up', 'down', 'left', 'right'], '');
+        $easing = Properties::enumProperty($motion['easing'], ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'], '');
+        if ($duration < 0 || $delay < 0 || $distance < 0 || $direction === '' || $easing === '') {
+            return '';
+        }
+
+        $axis = $direction === 'up' || $direction === 'down' ? 'Y' : 'X';
+        $offset = $direction === 'down' || $direction === 'right' ? -$distance : $distance;
+        $shifted = 'transform:translate' . $axis . '(' . $offset . 'px)';
+        $target = '[data-studio-scope=' . $scope . '][data-studio-animation]';
+        $name = 'studio-' . $scope;
+        $css = '@media (prefers-reduced-motion:no-preference){@keyframes ' . $name . '{from{';
+        if ($kind === 'parallax') {
+            return $css . $shifted . '}to{transform:translate' . $axis . '(' . -$offset . 'px)}}'
+                . $target . '{animation:' . $name . ' 450ms ease-out}'
+                . '@supports (animation-timeline:view()){' . $target . ':not([data-studio-play]){'
+                . 'animation-timeline:view();animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both}}}';
+        }
+        $start = match ($kind) {
+            'slide' => ';' . $shifted,
+            'scale' => ';transform:scale(.85)',
+            default => '',
+        };
+
+        return $css . 'opacity:0' . $start . '}}'
+            . $target . '{animation:' . $name . ' ' . $duration . 'ms ' . $easing . ' ' . $delay . 'ms backwards;transition:none}'
+            . $target . '[data-studio-motion]:not([data-studio-motion-visible]){animation-play-state:paused}}';
     }
 
     /**
@@ -330,6 +658,9 @@ final class CompositionRenderer
             return '';
         }
         if ($animation !== null && $animation !== 'none') {
+            if ($state->context->visualStyles) {
+                $state->css[] = self::motionCss($node->motion ?? new \stdClass(), $scope, $animation);
+            }
             $state->enhance('motion', $node, $scope, ['animation' => $animation]);
         }
         $visibility = $intentMembers['visibility'] ?? null;
