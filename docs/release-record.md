@@ -127,13 +127,13 @@ ownership:
   next_consumer: kumwe/extension-sdk
   public_manifests:
     - path: resources/public-api/v1.json
-      sha256: 8f253a43904e214252fdb55662ff8640858273e7d321236e300ed857ac96e78c
+      sha256: f527e163b9fb01aa18735a59589bd1b6b81febaa46cbe1a1f8e39216e8cf40b7
     - path: resources/capabilities/v1.json
       sha256: 126427599b66af270decba3400966a70ac5b2ad4a122273d2e9d4a5a6cfdd80f
     - path: resources/service-map/v1.json
       sha256: 8de46d9fbdb8045e91bc97efb676d177368e57dec98e8a27f403de7c51574ac6
     - path: resources/public-api.json
-      sha256: 87e01634f0d13b547baa472572b70d7743afdc0c3e1145f3aea4169a67eed2b1
+      sha256: 76a5b47e3b406d53d011fca617dd3ef7d8b17e2b6e7a1e0b250ab503eef52eb9
     - path: resources/studio-contract/PIN.json
       sha256: e0ef37f5f3b471b0143623e33e77d3db387855c6556036ce3edabfedcce0384f
     - path: resources/studio-contract/protocol/schemas/manifest.json

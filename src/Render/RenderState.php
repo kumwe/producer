@@ -65,19 +65,149 @@ final class RenderState
     private array $accordionGroups = [];
 
     /**
+     * Validated text defaults for this document only. No inherited choice
+     * is copied onto a node or written to the host's linked content.
+     *
+     * @var array<string, array<string, string>>
+     * @since   0.9.0+ (unreleased)
+     */
+    private readonly array $pageTypography;
+
+    /**
      * @param   RenderContext        $context   The host authority for this
      *     render.
      * @param   CompositionRenderer  $renderer  The engine that walks child
      *     nodes on this state's behalf.
      * @param   array<string, BlockCoordinate|null>  $blockCoordinates  Exact
      *     type/version locks from the Blueprint; null marks ambiguity.
+     * @param   ?\stdClass  $pageTypography  Optional document text defaults.
      * @since   0.1.0
      */
     public function __construct(
         public readonly RenderContext $context,
         private readonly CompositionRenderer $renderer,
         public readonly array $blockCoordinates = [],
+        ?\stdClass $pageTypography = null,
     ) {
+        $this->pageTypography = $context->visualStyles ? self::typographyLayer($pageTypography) : [];
+    }
+
+    /**
+     * Overlay each local choice on its matching page choice. Missing choices
+     * stay out of the rule so the host theme can supply them.
+     *
+     * @param   mixed  $local  Optional node typography.
+     * @return  array<string, string>  Trusted CSS in renderer-web declaration order.
+     * @since   0.9.0+ (unreleased)
+     */
+    public function textDeclarationsFor(mixed $local): array
+    {
+        if (!$this->context->visualStyles) {
+            return [];
+        }
+        if ($local === null && $this->pageTypography === []) {
+            return [];
+        }
+        $overrides = self::typographyLayer($local);
+        $styles = [];
+        foreach (['heading', 'body'] as $part) {
+            $effective = ($overrides[$part] ?? []) + ($this->pageTypography[$part] ?? []);
+            if ($effective === []) {
+                continue;
+            }
+            $ordered = [];
+            foreach (['color', 'font', 'style', 'weight', 'decoration'] as $key) {
+                if (isset($effective[$key])) {
+                    $ordered[] = $effective[$key];
+                }
+            }
+            $styles[$part] = implode(';', $ordered);
+        }
+
+        return $styles;
+    }
+
+    /**
+     * Validate one complete layer independently. A malformed node may not
+     * hide valid page defaults, or vice versa.
+     *
+     * @param   mixed  $value  Decoded document or node typography.
+     * @return  array<string, array<string, string>>  Declarations by part and setting.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function typographyLayer(mixed $value): array
+    {
+        if (
+            !$value instanceof \stdClass
+            || count((array) $value) > 2
+            || array_diff_key((array) $value, ['heading' => true, 'body' => true]) !== []
+        ) {
+            return [];
+        }
+        $layer = [];
+        foreach (['heading', 'body'] as $part) {
+            if (!property_exists($value, $part)) {
+                continue;
+            }
+            $declarations = self::textDeclarations($value->{$part});
+            if ($declarations === null) {
+                return [];
+            }
+            $layer[$part] = $declarations;
+        }
+
+        return $layer;
+    }
+
+    /**
+     * Only exact RGB colours and fixed local font, emphasis and decoration
+     * choices can become declarations. No free-form CSS or font URLs.
+     *
+     * @param   mixed  $style  One decoded heading or body override.
+     * @return  array<string, string>|null  Compiled declarations or null for invalid input.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function textDeclarations(mixed $style): ?array
+    {
+        if (!$style instanceof \stdClass || count((array) $style) > 5) {
+            return null;
+        }
+        $declarations = [];
+        if (property_exists($style, 'color')) {
+            if (!is_string($style->color) || preg_match('/^#[0-9a-fA-F]{6}$/D', $style->color) !== 1) {
+                return null;
+            }
+            $declarations['color'] = 'color:' . $style->color;
+        }
+        $choices = [
+            'font' => ['font-family', [
+                'system' => 'system-ui,sans-serif',
+                'sans' => 'Arial,Helvetica,sans-serif',
+                'serif' => 'Georgia,serif',
+                'classic' => '"Times New Roman",Times,serif',
+                'mono' => 'ui-monospace,monospace',
+            ]],
+            'style' => ['font-style', ['normal' => 'normal', 'italic' => 'italic']],
+            'weight' => ['font-weight', ['regular' => '400', 'medium' => '500', 'bold' => '700']],
+            'decoration' => ['text-decoration', [
+                'none' => 'none',
+                'underline' => 'underline',
+                'line-through' => 'line-through',
+                'overline' => 'overline',
+            ]],
+        ];
+        foreach ($choices as $key => [$property, $allowed]) {
+            if (!property_exists($style, $key)) {
+                continue;
+            }
+            $selection = $style->{$key};
+            if (!is_string($selection) || !isset($allowed[$selection])) {
+                return null;
+            }
+            $declarations[$key] = $property . ':' . $allowed[$selection];
+        }
+
+        return count((array) $style) === count($declarations) ? $declarations : null;
     }
 
     /**

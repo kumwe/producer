@@ -251,9 +251,15 @@ decorative library icons, text styling and motion. A card's leading decorative i
 independent child in the actions slot, with its own identity, binding and preview marker.
 Only fixed library paths become SVG. A denied media URL produces no image framing styles.
 
-The renderer reads optional `typography.heading` and `typography.body` from a node. Each can
-select a six-digit RGB colour, a local font, weight, style and decoration. The animation kind
-remains in `properties.design.animation`. Optional `motion` settings control direction,
+Use `renderDocument()` to include page defaults from `BlueprintDocument.typography`.
+Both the page and individual blocks accept `typography.heading` and `typography.body`.
+For each part, a local colour, font, weight, style or decoration overrides just that page
+choice. A card with a local weight still inherits the page's heading font. Clearing a local
+choice restores the page setting. Clearing both leaves the host theme in control.
+The renderer validates each layer independently and leaves nodes, bindings and Entry values
+untouched. Calling `render()` with just the roots cannot supply page defaults.
+
+The animation kind remains in `properties.design.animation`. Optional `motion` settings control direction,
 distance (1–150 px), duration (100–5000 ms), delay (0–5000 ms) and easing. Scroll-driven
 parallax uses direction and distance. All effects respect reduced motion.
 
@@ -262,8 +268,10 @@ rejects the new `typography` and `motion` fields. The visual option changes rend
 Keep validating incoming documents against the pinned schema. Before enabling these controls
 in a hosted session, import the matching Studio contract release, update authoring assets and
 verify that the host can round-trip each field through save, reload, preview and publication.
-Only then advertise the corresponding capability, `studio.renderer/typography` or
-`studio.renderer/motion`, at version `1.0.0`. Omit each capability until its full path works.
+Only then advertise the corresponding capability at version `1.0.0`. Use
+`studio.renderer/page-typography` for page defaults, `studio.renderer/typography` for local
+text styles and `studio.renderer/motion` for animation controls. Omit each capability until
+its full path works.
 
 ### Embedding with Twig
 

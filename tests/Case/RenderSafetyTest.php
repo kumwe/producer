@@ -332,6 +332,92 @@ final class RenderSafetyTest extends TestCase
         $this->assertStringExcludes('#aA00Bb', $renderer->render([$node], $context)->css, 'Only exact six-digit colours pass.');
     }
 
+    public function testPageTypographyCascadesPerPropertyWithoutChangingBindingsOrNodes(): void
+    {
+        $action = self::node('cta', 'studio.core/call-to-action', ['appearance' => 'link']);
+        $card = self::node('card', 'studio.core/card', [], [$action]);
+        $card->typography = (object) [
+            'heading' => (object) ['weight' => 'regular'],
+            'body' => (object) ['color' => '#020304', 'decoration' => 'none'],
+        ];
+        $document = (object) [
+            'roots' => [self::node('section', 'studio.core/section', [], [$card])],
+            'typography' => (object) [
+                'heading' => (object) ['color' => '#102030', 'font' => 'serif', 'weight' => 'bold'],
+                'body' => (object) ['color' => '#405060', 'style' => 'italic', 'decoration' => 'underline'],
+            ],
+        ];
+        $before = json_encode($document, JSON_THROW_ON_ERROR);
+        $renderer = new CompositionRenderer();
+        $context = new RenderContext(
+            resolveBinding: static fn (\stdClass $node, string $port): mixed => match ($port) {
+                'title' => 'From the host',
+                'label' => 'Open & read',
+                default => null,
+            },
+            visualStyles: true,
+        );
+        $page = $renderer->renderDocument($document, $context);
+        $this->assertStringContains('From the host', $page->html, 'Page styles do not replace a dynamic heading.');
+        $this->assertStringContains('Open &amp; read', $page->html, 'Nested actions still resolve through the host.');
+        $this->assertStringContains(
+            'article>[data-studio-part=heading]{color:#102030;font-family:Georgia,serif;font-weight:400}',
+            $page->css,
+            'The heading keeps its page colour and font when the card overrides only its weight.',
+        );
+        $this->assertStringContains('color:#020304;font-style:italic;text-decoration:none', $page->css, 'Only selected body settings change.');
+        $this->assertStringContains(
+            '[data-studio-part=action]:only-child{color:#405060;font-style:italic;text-decoration:underline}',
+            $page->css,
+            'The nested action inherits page defaults independently of the parent card.',
+        );
+        $this->assertSame($before, json_encode($document, JSON_THROW_ON_ERROR), 'No inherited values are materialized on nodes.');
+        $this->assertStringExcludes('#102030', $renderer->renderDocument($document)->css, 'Pinned rendering ignores page defaults.');
+        $this->assertStringExcludes('#102030', $renderer->render($document->roots, $context)->css, 'Defaults never leak into another render.');
+        unset($card->typography);
+        $reset = $renderer->renderDocument($document, $context);
+        $this->assertStringContains('color:#102030;font-family:Georgia,serif;font-weight:700', $reset->css, 'Reset restores page choices.');
+        unset($document->typography);
+        $this->assertStringExcludes('font-family:Georgia', $renderer->renderDocument($document, $context)->css, 'Resetting the page leaves theme styling.');
+    }
+
+    public function testInvalidTypographyLayersFailIndependently(): void
+    {
+        $node = self::node('heading', 'studio.core/heading');
+        $document = (object) [
+            'roots' => [$node],
+            'typography' => (object) ['heading' => (object) ['color' => '#123abc', 'style' => 'italic']],
+        ];
+        $renderer = new CompositionRenderer();
+        $context = new RenderContext(visualStyles: true);
+        $node->typography = (object) ['heading' => (object) ['font' => 'url(x)', 'style' => 'normal']];
+        $fallback = $renderer->renderDocument($document, $context);
+        $this->assertStringContains('color:#123abc;font-style:italic', $fallback->css, 'Invalid local choices leave the page intact.');
+        $this->assertStringExcludes('url(x)', $fallback->css, 'Only trusted font names reach CSS.');
+        $node->typography = (object) ['heading' => (object) ['decoration' => 'overline']];
+        $document->typography->body = (object) ['color' => '#ffffff;}</style>'];
+        $local = $renderer->renderDocument($document, $context);
+        $this->assertStringContains('[data-studio-part=heading]{text-decoration:overline}', $local->css, 'An invalid page cannot hide local choices.');
+        $this->assertStringExcludes('#123abc', $local->css, 'A malformed body invalidates the entire page layer.');
+        $this->assertStringExcludes('</style>', $local->css, 'Stored colour data cannot escape into markup.');
+    }
+
+    public function testBadgeTonesControlOutlineAndSoftTextWithoutLeakingUntrustedNames(): void
+    {
+        $roots = [
+            self::node('urgent', 'studio.core/badge', ['appearance' => 'outline', 'tone' => 'warning']),
+            self::node('okay', 'studio.core/badge', ['appearance' => 'soft', 'tone' => 'success']),
+            self::node('unknown', 'studio.core/badge', ['appearance' => 'outline', 'tone' => 'name);color:red']),
+            self::node('plain', 'studio.core/label', ['tone' => 'warning']),
+        ];
+        $css = (new CompositionRenderer())->render($roots, new RenderContext(visualStyles: true))->css;
+        $this->assertStringContains('background:transparent;color:var(--studio-badge-warning,#965400)', $css, 'Outlined text follows its tone.');
+        $this->assertStringContains('15%,transparent);color:var(--studio-badge-success,#11754b)', $css, 'Soft text follows its tone.');
+        $this->assertStringContains('color:var(--studio-badge-neutral,#475569)', $css, 'Unknown tones inherit the neutral palette.');
+        $this->assertStringExcludes('name);color:red', $css, 'Untrusted names cannot enter custom properties.');
+        $this->assertStringContains('color:inherit;border:0;border-inline-start:.2em solid #965400', $css, 'Label styling is unchanged.');
+    }
+
     public function testVisualStylesRejectInvalidParametersAndRespectReducedMotion(): void
     {
         $node = self::node('intro', 'studio.core/heading', ['design' => (object) ['animation' => 'slide']]);
@@ -361,6 +447,9 @@ final class RenderSafetyTest extends TestCase
         $node->properties = (object) ['design' => (object) ['animation' => 'parallax']];
         $node->motion = (object) ['direction' => 'down', 'distance' => 20];
         $parallax = $renderer->render([$node], $context)->css;
+        $this->assertStringContains('25%{transform:translateY(-20px)}75%{transform:translateY(20px)}', $parallax, 'Timed replay starts and ends at rest.');
+        $this->assertStringContains('900ms ease-in-out', $parallax, 'Replay has a smooth timed fallback.');
+        $this->assertStringContains('animation-name:studio-s696e74726f-scroll', $parallax, 'Scroll motion uses independent keyframes.');
         $this->assertStringContains('from{transform:translateY(-20px)}to{transform:translateY(20px)}', $parallax, 'Parallax follows direction.');
         $this->assertStringContains('animation-timeline:view()', $parallax, 'Scroll progress drives parallax where supported.');
     }
