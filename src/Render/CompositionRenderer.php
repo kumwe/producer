@@ -71,6 +71,7 @@ final class CompositionRenderer
      * @param   RenderContext                       $context      Host authority.
      * @param   array<string, BlockCoordinate|null> $coordinates Exact locks;
      *                                                          null is ambiguous.
+     * @param   ?\stdClass  $pageTypography  Optional document text defaults.
      *
      * @return  RenderResult  Immutable rendering outcome.
      *
@@ -82,6 +83,7 @@ final class CompositionRenderer
         array $roots,
         RenderContext $context,
         array $coordinates,
+        ?\stdClass $pageTypography = null,
     ): RenderResult {
         if ($context->policy === RenderPolicy::RequireRegistered) {
             foreach ($coordinates as $coordinate) {
@@ -90,7 +92,7 @@ final class CompositionRenderer
                 }
             }
         }
-        $state = new RenderState($context, $this, $coordinates);
+        $state = new RenderState($context, $this, $coordinates, $pageTypography);
         $html = $this->renderNodes($roots, $state);
         if (
             $state->context->previewMarkerMap !== null
@@ -134,6 +136,7 @@ final class CompositionRenderer
             $rootNodes,
             $context ?? new RenderContext(),
             self::blockCoordinates($document),
+            ($document->typography ?? null) instanceof \stdClass ? $document->typography : null,
         );
     }
 
@@ -191,7 +194,7 @@ final class CompositionRenderer
         $type = Properties::stringValue($node->type ?? null);
         if ($state->context->visualStyles) {
             $state->css[] = self::blockStyles($node, $scope, $type);
-            $state->css[] = self::typographyCss($node->typography ?? null, $scope, $type);
+            $state->css[] = self::typographyCss($state->textDeclarationsFor($node->typography ?? null), $scope, $type);
         }
         $presentation = $this->presentationAttributes($node, $scope, $state);
         if ($state->context->visualStyles && $type === BlockTypes::CARD) {
@@ -257,14 +260,17 @@ final class CompositionRenderer
     private static function viewportStyles(string $type, string $root, callable $read, callable $has): string
     {
         $appearance = $read('appearance');
-        $hue = match ($read('tone')) {
-            'error', 'danger' => '#b42318',
+        $hues = [
+            'error' => '#b42318',
+            'danger' => '#b42318',
             'success' => '#11754b',
             'warning' => '#965400',
             'information' => '#1554b8',
             'comment' => '#6845aa',
-            default => '#475569',
-        };
+            'neutral' => '#475569',
+        ];
+        $toneId = Properties::enumProperty($read('tone'), array_keys($hues), 'neutral');
+        $hue = $hues[$toneId];
 
         switch ($type) {
             case BlockTypes::SECTION:
@@ -318,10 +324,13 @@ final class CompositionRenderer
                 return $root . '>:is(a,span)[data-studio-part=action]:only-child{display:inline-block;' . $action . '}';
             case BlockTypes::BADGE:
             case BlockTypes::LABEL:
+                $ink = 'var(--studio-badge-' . $toneId . ',' . $hue . ')';
                 $fill = match (true) {
-                    $appearance === 'soft', $type === BlockTypes::LABEL => 'background:color-mix(in srgb,' . $hue
+                    $type === BlockTypes::LABEL => 'background:color-mix(in srgb,' . $hue
                         . ' 15%,transparent);color:inherit;border:0;border-inline-start:.2em solid ' . $hue,
-                    $appearance === 'outline' => 'background:none;color:inherit;border:1px solid ' . $hue,
+                    $appearance === 'soft' => 'background:color-mix(in srgb,' . $ink
+                        . ' 15%,transparent);color:' . $ink . ';border:0;border-inline-start:.2em solid ' . $ink,
+                    $appearance === 'outline' => 'background:transparent;color:' . $ink . ';border:1px solid ' . $ink,
                     default => 'background:' . $hue . ';color:white;border:0',
                 };
 
@@ -382,22 +391,17 @@ final class CompositionRenderer
     }
 
     /**
-     * Match only the owning block's semantic text parts. A malformed style
-     * invalidates the whole override, including any previously parsed part.
+     * Match only the owning block's semantic text parts.
      *
-     * @param   mixed   $value  Optional node typography.
+     * @param   array<string, string>  $styles  Merged, validated declarations by part.
      * @param   string  $scope  CSS-safe scope generated from the node id.
      * @param   string  $type   The full block type.
      * @return  string  Scoped rules in renderer-web display order.
      * @since   0.9.0+ (unreleased)
      */
-    private static function typographyCss(mixed $value, string $scope, string $type): string
+    private static function typographyCss(array $styles, string $scope, string $type): string
     {
-        if (
-            !$value instanceof \stdClass
-            || count((array) $value) > 2
-            || array_diff_key((array) $value, ['heading' => true, 'body' => true]) !== []
-        ) {
+        if ($styles === []) {
             return '';
         }
         $heading = '[data-studio-part=heading]';
@@ -416,15 +420,8 @@ final class CompositionRenderer
             default => [],
         };
         $css = '';
-        foreach (['heading', 'body'] as $part) {
-            if (!property_exists($value, $part)) {
-                continue;
-            }
-            $declarations = self::textDeclarations($value->{$part});
-            if ($declarations === null) {
-                return '';
-            }
-            if ($declarations === '' || !isset($selectors[$part])) {
+        foreach ($styles as $part => $declarations) {
+            if (!isset($selectors[$part])) {
                 continue;
             }
             $target = '[data-studio-scope=' . $scope . '][data-studio-block][data-studio-node]>' . $selectors[$part];
@@ -435,57 +432,6 @@ final class CompositionRenderer
         }
 
         return $css;
-    }
-
-    /**
-     * Only exact RGB colours and fixed local font, emphasis and decoration
-     * choices can become declarations. No free-form CSS or font URLs.
-     *
-     * @param   mixed  $style  One decoded heading or body override.
-     * @return  ?string  Compiled declarations or null for invalid input.
-     * @since   0.9.0+ (unreleased)
-     */
-    private static function textDeclarations(mixed $style): ?string
-    {
-        if (!$style instanceof \stdClass || count((array) $style) > 5) {
-            return null;
-        }
-        $declarations = [];
-        if (property_exists($style, 'color')) {
-            if (!is_string($style->color) || preg_match('/^#[0-9a-fA-F]{6}$/D', $style->color) !== 1) {
-                return null;
-            }
-            $declarations[] = 'color:' . $style->color;
-        }
-        $choices = [
-            'font' => ['font-family', [
-                'system' => 'system-ui,sans-serif',
-                'sans' => 'Arial,Helvetica,sans-serif',
-                'serif' => 'Georgia,serif',
-                'classic' => '"Times New Roman",Times,serif',
-                'mono' => 'ui-monospace,monospace',
-            ]],
-            'style' => ['font-style', ['normal' => 'normal', 'italic' => 'italic']],
-            'weight' => ['font-weight', ['regular' => '400', 'medium' => '500', 'bold' => '700']],
-            'decoration' => ['text-decoration', [
-                'none' => 'none',
-                'underline' => 'underline',
-                'line-through' => 'line-through',
-                'overline' => 'overline',
-            ]],
-        ];
-        foreach ($choices as $key => [$property, $allowed]) {
-            if (!property_exists($style, $key)) {
-                continue;
-            }
-            $selection = $style->{$key};
-            if (!is_string($selection) || !isset($allowed[$selection])) {
-                return null;
-            }
-            $declarations[] = $property . ':' . $allowed[$selection];
-        }
-
-        return count((array) $style) === count($declarations) ? implode(';', $declarations) : null;
     }
 
     /**
@@ -524,12 +470,16 @@ final class CompositionRenderer
         $shifted = 'transform:translate' . $axis . '(' . $offset . 'px)';
         $target = '[data-studio-scope=' . $scope . '][data-studio-animation]';
         $name = 'studio-' . $scope;
-        $css = '@media (prefers-reduced-motion:no-preference){@keyframes ' . $name . '{from{';
+        $css = '@media (prefers-reduced-motion:no-preference){@keyframes ' . $name . '{';
         if ($kind === 'parallax') {
-            return $css . $shifted . '}to{transform:translate' . $axis . '(' . -$offset . 'px)}}'
-                . $target . '{animation:' . $name . ' 450ms ease-out}'
-                . '@supports (animation-timeline:view()){' . $target . ':not([data-studio-play]){'
-                . 'animation-timeline:view();animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both}}}';
+            $end = 'transform:translate' . $axis . '(' . -$offset . 'px)';
+
+            // Timed replay returns to rest. Scroll-driven motion uses the full range.
+            return $css . '25%{' . $shifted . '}75%{' . $end . '}}'
+                . $target . '{animation:' . $name . ' 900ms ease-in-out}'
+                . '@supports (animation-timeline:view()){@keyframes ' . $name . '-scroll{from{' . $shifted . '}to{' . $end . '}}'
+                . $target . ':not([data-studio-play]){animation-timeline:view();animation-name:' . $name . '-scroll;'
+                . 'animation-duration:auto;animation-timing-function:linear;animation-fill-mode:both}}}';
         }
         $start = match ($kind) {
             'slide' => ';' . $shifted,
@@ -537,7 +487,7 @@ final class CompositionRenderer
             default => '',
         };
 
-        return $css . 'opacity:0' . $start . '}}'
+        return $css . 'from{opacity:0' . $start . '}}'
             . $target . '{animation:' . $name . ' ' . $duration . 'ms ' . $easing . ' ' . $delay . 'ms backwards;transition:none}'
             . $target . '[data-studio-motion]:not([data-studio-motion-visible]){animation-play-state:paused}}';
     }

@@ -3769,6 +3769,17 @@
                                 "kind": "value",
                                 "value": []
                             }
+                        },
+                        {
+                            "name": "pageTypography",
+                            "type": "?stdClass",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true,
+                            "default": {
+                                "kind": "value",
+                                "value": null
+                            }
                         }
                     ],
                     "return_type": null
@@ -4007,6 +4018,23 @@
                         {
                             "name": "slot",
                             "type": "string",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return_type": "array"
+                },
+                "textDeclarationsFor": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "returns_reference": false,
+                    "parameters": [
+                        {
+                            "name": "local",
+                            "type": "mixed",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false

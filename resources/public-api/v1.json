@@ -3042,6 +3042,13 @@
                             "by_reference": false,
                             "variadic": false,
                             "optional": true
+                        },
+                        {
+                            "name": "pageTypography",
+                            "type": "?stdClass",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true
                         }
                     ],
                     "return": null
@@ -3242,6 +3249,20 @@
                         {
                             "name": "slot",
                             "type": "string",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return": "array"
+                },
+                "textDeclarationsFor": {
+                    "visibility": "public",
+                    "static": false,
+                    "parameters": [
+                        {
+                            "name": "local",
+                            "type": "mixed",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false

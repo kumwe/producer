@@ -404,7 +404,7 @@ Class; source: src/Render/RenderResult.php.
 
 Class; source: src/Render/RenderState.php.
 
-- __construct(Kumwe\Producer\Render\RenderContext $context, Kumwe\Producer\Render\CompositionRenderer $renderer, array $blockCoordinates (optional)): no declared return type
+- __construct(Kumwe\Producer\Render\RenderContext $context, Kumwe\Producer\Render\CompositionRenderer $renderer, array $blockCoordinates (optional), ?stdClass $pageTypography (optional)): no declared return type
 - accordionGroup(stdClass $node): ?string
 - bindingResolution(stdClass $node, string $port): Kumwe\Producer\Render\BindingResolution
 - bindingValue(stdClass $node, string $port): mixed
@@ -415,6 +415,7 @@ Class; source: src/Render/RenderState.php.
 - resolvedImage(stdClass $node, mixed $value, int $slide (optional)): ?Kumwe\Producer\Render\ResolvedMedia
 - resolvedMedia(mixed $value): ?Kumwe\Producer\Render\ResolvedMedia
 - slotNodes(stdClass $node, string $slot): array
+- textDeclarationsFor(mixed $local): array
 - Property $blockCoordinates: array.
 - Property $context: Kumwe\Producer\Render\RenderContext.
 - Property $css: array.
