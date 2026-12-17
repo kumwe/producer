@@ -35,6 +35,24 @@ use Kumwe\Producer\Render\SafeMarkup;
 final class TextBlocks implements BlockRenderer
 {
     /**
+     * Studio's closed card icon library. Stored names only select a trusted
+     * path. No part of a submitted icon name is inserted into SVG markup.
+     *
+     * @since   0.9.0+ (unreleased)
+     */
+    public const CARD_ICONS = [
+        'card-boxes' => 'M12 2l5 3v5l-5 3-5-3V5zM7 5l5 3 5-3m-5 3v5M7 10l-5 3v6l5 3 5-3 5 3 5-3v-6l-5-3M2 13l5 3 5-3 5 3 5-3M7 16v6m5-9v6m5-3v6',
+        'card-cube' => 'M12 2l9 5v10l-9 5-9-5V7zM12 6l5.5 3v6L12 18l-5.5-3V9zM6.5 9l5.5 3 5.5-3M12 12v6',
+        'card-puzzle' => 'M9 3h6v4a2.5 2.5 0 1 1 3 3h4v6h-4a2.5 2.5 0 1 1-3 3v3H9v-3a2.5 2.5 0 1 1-3-3H2v-6h4a2.5 2.5 0 1 1 3-3z',
+        'card-code' => 'M7 6l-5 6 5 6M17 6l5 6-5 6M14 3l-4 18',
+        'card-star' => 'M12 2l3 6.5 7 .9-5 5 1.2 7L12 18l-6.2 3.4 1.2-7-5-5 7-.9z',
+        'card-heart' => 'M12 21 3.7 13a5.8 5.8 0 0 1 8.3-8 5.8 5.8 0 0 1 8.3 8z',
+        'card-check' => 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 12l3 3 7-7',
+        'card-globe' => 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+        'card-arrow' => 'M3 12h18m-7-7 7 7-7 7',
+    ];
+
+    /**
      * The eight text types this renderer serves: heading, rich text, code,
      * callout, badge, label, icon, and divider.
      *
@@ -161,9 +179,18 @@ final class TextBlocks implements BlockRenderer
     {
         $value = Properties::stringValue($state->bindingValue($node, 'source'));
         $selected = Properties::stringProperty(Properties::property($node, 'language'), $language);
+        if ($state->context->visualStyles && Properties::property($node, 'show-line-numbers') === true) {
+            $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $value));
+            foreach ($lines as $index => $line) {
+                $lines[$index] = '<span data-studio-line="' . ($index + 1) . '">' . SafeMarkup::escapeHtml($line) . '</span>';
+            }
+            $code = implode("\n", $lines);
+        } else {
+            $code = SafeMarkup::escapeHtml($value);
+        }
 
         return '<pre data-studio-part="content"><code data-language="'
-            . SafeMarkup::escapeAttribute($selected) . '">' . SafeMarkup::escapeHtml($value) . '</code></pre>';
+            . SafeMarkup::escapeAttribute($selected) . '">' . $code . '</code></pre>';
     }
 
     /**
@@ -277,8 +304,14 @@ final class TextBlocks implements BlockRenderer
             : 'symbol';
         $decorative = Properties::property($node, 'decorative') !== false;
         $alternative = Properties::stringValueOr($state->bindingValue($node, 'alternative-text'), 'Icon');
+        $glyph = '';
+        if ($state->context->visualStyles && isset(self::CARD_ICONS[$name])) {
+            $glyph = '<svg width="2em" height="2em" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+                . ' stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><path d="'
+                . self::CARD_ICONS[$name] . '"></path></svg>';
+        }
 
-        return '<span data-studio-icon="' . SafeMarkup::escapeAttribute($name) . '" aria-hidden="true"></span>'
+        return '<span data-studio-icon="' . SafeMarkup::escapeAttribute($name) . '" aria-hidden="true">' . $glyph . '</span>'
             . ($decorative
                 ? ''
                 : '<span class="studio-visually-hidden">' . SafeMarkup::escapeHtml($alternative) . '</span>');

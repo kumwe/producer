@@ -124,8 +124,10 @@ final class InteractiveBlocks implements BlockRenderer
     private function accordionItem(\stdClass $node, RenderState $state): string
     {
         $title = Properties::stringValue($state->bindingValue($node, 'title'));
+        $group = $state->accordionGroup($node);
+        $name = $group === null ? '' : ' name="' . SafeMarkup::escapeAttribute($group) . '"';
 
-        return '<details' . (Properties::property($node, 'expanded') === true ? ' open' : '')
+        return '<details' . $name . (Properties::property($node, 'expanded') === true ? ' open' : '')
             . '><summary>' . SafeMarkup::escapeHtml($title) . '</summary>'
             . '<div data-studio-part="content">' . $state->renderChildren($node, 'content') . '</div></details>';
     }

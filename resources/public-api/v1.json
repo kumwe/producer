@@ -160,7 +160,15 @@
                 "css": {
                     "visibility": "public",
                     "static": true,
-                    "parameters": [],
+                    "parameters": [
+                        {
+                            "name": "visualStyles",
+                            "type": "bool",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true
+                        }
+                    ],
                     "return": "string"
                 }
             },
@@ -2203,7 +2211,11 @@
             "interfaces": [
                 "Kumwe\\Producer\\Render\\BlockRenderer"
             ],
-            "constants": {},
+            "constants": {
+                "CARD_ICONS": {
+                    "type": null
+                }
+            },
             "properties": {},
             "methods": {
                 "render": {
@@ -2601,6 +2613,27 @@
                     ],
                     "return": "mixed"
                 },
+                "responsiveStyles": {
+                    "visibility": "public",
+                    "static": true,
+                    "parameters": [
+                        {
+                            "name": "node",
+                            "type": "stdClass",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        },
+                        {
+                            "name": "generate",
+                            "type": "callable",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return": "string"
+                },
                 "stringProperty": {
                     "visibility": "public",
                     "static": true,
@@ -2714,6 +2747,11 @@
                     "type": "array",
                     "static": false,
                     "readonly": true
+                },
+                "visualStyles": {
+                    "type": "bool",
+                    "static": false,
+                    "readonly": true
                 }
             },
             "methods": {
@@ -2759,6 +2797,13 @@
                         {
                             "name": "policy",
                             "type": "Kumwe\\Producer\\Render\\RenderPolicy",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true
+                        },
+                        {
+                            "name": "visualStyles",
+                            "type": "bool",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true
@@ -3001,6 +3046,20 @@
                     ],
                     "return": null
                 },
+                "accordionGroup": {
+                    "visibility": "public",
+                    "static": false,
+                    "parameters": [
+                        {
+                            "name": "node",
+                            "type": "stdClass",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return": "?string"
+                },
                 "bindingResolution": {
                     "visibility": "public",
                     "static": false,
@@ -3126,6 +3185,34 @@
                         }
                     ],
                     "return": "string"
+                },
+                "resolvedImage": {
+                    "visibility": "public",
+                    "static": false,
+                    "parameters": [
+                        {
+                            "name": "node",
+                            "type": "stdClass",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        },
+                        {
+                            "name": "value",
+                            "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        },
+                        {
+                            "name": "slide",
+                            "type": "int",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true
+                        }
+                    ],
+                    "return": "?Kumwe\\Producer\\Render\\ResolvedMedia"
                 },
                 "resolvedMedia": {
                     "visibility": "public",

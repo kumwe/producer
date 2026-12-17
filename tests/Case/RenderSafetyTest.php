@@ -193,6 +193,12 @@ final class RenderSafetyTest extends TestCase
             RenderException::class,
             'Published rendering never falls through to another registered revision.',
         );
+        $styled = new RenderContext(policy: RenderPolicy::RequireRegistered, visualStyles: true);
+        $this->assertThrows(
+            static fn (): mixed => $renderer->renderDocument($mismatch, $styled),
+            RenderException::class,
+            'The visual profile cannot bypass a published coordinate mismatch.',
+        );
         $this->assertThrows(
             static function () use ($registry, $coordinate): void {
                 $registry->register($coordinate, new TextBlocks());
@@ -286,6 +292,162 @@ final class RenderSafetyTest extends TestCase
             RenderException::class,
             'A node id outside the schema grammar must be refused.'
         );
+    }
+
+    public function testVisualStylesKeepDynamicBindingsAndScopedTextParts(): void
+    {
+        $node = self::node('card', 'studio.core/card', ['appearance' => 'bordered'], [], ['title' => 'Static fallback']);
+        $node->typography = (object) [
+            'heading' => (object) ['color' => '#aA00Bb', 'font' => 'classic', 'weight' => 'medium'],
+            'body' => (object) ['style' => 'italic', 'decoration' => 'underline'],
+        ];
+        $renderer = new CompositionRenderer();
+        $legacy = $renderer->render([$node]);
+        $this->assertStringExcludes('#aA00Bb', $legacy->css, 'Pinned rendering does not opt into local typography.');
+        $this->assertStringExcludes('data-studio-card=', $legacy->html, 'Pinned card output stays unchanged.');
+
+        $context = new RenderContext(
+            resolveBinding: static fn (\stdClass $node, string $port): mixed => match ($port) {
+                'title' => BindingResolution::available('Current & live'),
+                'summary' => 'A dynamic summary',
+                default => BindingResolution::unavailable(),
+            },
+            visualStyles: true,
+        );
+        $result = $renderer->render([$node], $context);
+        $this->assertStringContains('Current &amp; live', $result->html, 'The host value still wins and is escaped.');
+        $this->assertStringExcludes('Static fallback', $result->html, 'Resolved content is never flattened to static data.');
+        $this->assertStringContains('data-studio-card="bordered"', $result->html, 'The card surface is addressable.');
+        $this->assertStringContains('border:var(--studio-card-border', $result->css, 'The surface has a visible border.');
+        $this->assertStringContains(
+            '[data-studio-scope=s63617264][data-studio-block][data-studio-node]>article>[data-studio-part=heading]'
+                . '{color:#aA00Bb;font-family:"Times New Roman",Times,serif;font-weight:500}',
+            $result->css,
+            'The heading targets the card’s own title.',
+        );
+        $this->assertStringContains('font-style:italic;text-decoration:underline', $result->css, 'Body controls are independent.');
+        $node->typography = (object) ['heading' => (object) ['color' => '#aA00Bb'], 'body' => (object) ['font' => 'url(x)']];
+        $this->assertStringExcludes('#aA00Bb', $renderer->render([$node], $context)->css, 'Invalid body rejects both parts.');
+        $node->typography = (object) ['heading' => (object) ['color' => "#aA00Bb\n"]];
+        $this->assertStringExcludes('#aA00Bb', $renderer->render([$node], $context)->css, 'Only exact six-digit colours pass.');
+    }
+
+    public function testVisualStylesRejectInvalidParametersAndRespectReducedMotion(): void
+    {
+        $node = self::node('intro', 'studio.core/heading', ['design' => (object) ['animation' => 'slide']]);
+        $node->motion = (object) ['duration' => 725, 'delay' => 300, 'direction' => 'right', 'distance' => 60, 'easing' => 'ease-in'];
+        $renderer = new CompositionRenderer();
+        $context = new RenderContext(visualStyles: true);
+        $result = $renderer->render([$node], $context);
+        $this->assertSame(['motion'], $result->enhancementNames(), 'The existing motion enhancement is retained.');
+        $this->assertStringContains(
+            '@media (prefers-reduced-motion:no-preference){@keyframes studio-s696e74726f{from{opacity:0;transform:translateX(-60px)}}',
+            $result->css,
+            'The requested direction and distance apply only when motion is welcome.',
+        );
+        $this->assertStringContains('725ms ease-in 300ms backwards', $result->css, 'Timing uses the supplied bounded values.');
+        foreach (
+            [
+                ['duration' => 99], ['duration' => 5001], ['delay' => -1], ['delay' => null],
+                ['distance' => 0], ['distance' => 151], ['distance' => 1.5], ['direction' => 'diagonal'],
+                ['easing' => 'ease;}</style>'], ['css' => 'position:absolute'],
+            ] as $invalid
+        ) {
+            $node->motion = (object) $invalid;
+            $css = $renderer->render([$node], $context)->css;
+            $this->assertStringExcludes('@keyframes studio-s696e74726f', $css, 'Invalid parameters suppress custom keyframes.');
+            $this->assertStringExcludes('</style>', $css, 'Stored values cannot escape the CSS vocabulary.');
+        }
+        $node->properties = (object) ['design' => (object) ['animation' => 'parallax']];
+        $node->motion = (object) ['direction' => 'down', 'distance' => 20];
+        $parallax = $renderer->render([$node], $context)->css;
+        $this->assertStringContains('from{transform:translateY(-20px)}to{transform:translateY(20px)}', $parallax, 'Parallax follows direction.');
+        $this->assertStringContains('animation-timeline:view()', $parallax, 'Scroll progress drives parallax where supported.');
+    }
+
+    public function testVisualCardIconAndImageRetainMarkersAndRejectUnsafeMedia(): void
+    {
+        $icon = self::node('icon', 'studio.core/icon', ['name' => 'card-cube', 'decorative' => true]);
+        $button = self::node('button', 'studio.core/call-to-action', [], [], ['label' => 'Explore']);
+        $reference = (object) [
+            'assetId' => 'a',
+            'kind' => 'media-reference',
+            'focalPoint' => (object) ['x' => 0.23456, 'y' => 1],
+            'renditionIntent' => (object) ['fit' => 'contain'],
+        ];
+        $card = self::node('card', 'studio.core/card', ['appearance' => 'elevated'], [$icon, $button], ['media' => $reference]);
+        $markers = [];
+        foreach (['card', 'icon', 'button'] as $index => $id) {
+            $markers['studio.preview/node/' . str_repeat('a', 64) . '/' . $index] = $id;
+        }
+        $renderer = new CompositionRenderer();
+        $result = $renderer->render([$card], new RenderContext(
+            resolveMedia: static fn (): ResolvedMedia => new ResolvedMedia('/photo.png', 'Photo', '<Caption>'),
+            previewMarkerMap: $markers,
+            visualStyles: true,
+        ));
+        $this->assertSame(3, substr_count($result->html, 'data-studio-preview-marker='), 'Each node keeps its own marker.');
+        $this->assertSame(1, substr_count($result->html, 'data-studio-node="icon"'), 'The icon is rendered once.');
+        $this->assertStringContains('<svg width="2em"', $result->html, 'Library names select trusted SVG artwork.');
+        $this->assertStringContains('</svg></span></div><figure><img', $result->html, 'The decorative icon precedes the image.');
+        $this->assertStringContains('<figcaption>&lt;Caption&gt;</figcaption>', $result->html, 'Media captions are escaped.');
+        $this->assertStringContains('Explore', $result->html, 'The card action survives icon promotion.');
+        $this->assertStringContains('object-fit:contain;object-position:23.46% 100%', $result->css, 'Focal point and fit reach the image.');
+        $this->assertStringContains('box-shadow:var(--studio-card-shadow', $result->css, 'Elevated cards visibly cast a shadow.');
+        $icon->properties = (object) ['name' => 'card-cube"><script>', 'decorative' => true];
+        $blocked = $renderer->render([$card], new RenderContext(
+            resolveMedia: static fn (): ResolvedMedia => new ResolvedMedia('javascript:invalid', ''),
+            visualStyles: true,
+        ));
+        $this->assertStringExcludes('<svg', $blocked->html, 'Unknown icons cannot become markup.');
+        $this->assertStringExcludes('<img', $blocked->html, 'The media URL allowlist still applies.');
+        $this->assertStringExcludes('object-position:', $blocked->css, 'Refused images create no frame CSS.');
+    }
+
+    public function testVisualStylesFollowViewportAndAdmittedGalleryIndexes(): void
+    {
+        $columns = self::node('cols', 'studio.core/columns', ['columns' => 4, 'spacing' => 'compact']);
+        $columns->responsive = (object) [
+            'columns' => (object) ['compact' => 1, 'medium' => 2, 'expanded' => 4],
+            'spacing' => (object) ['medium' => 'spacious'],
+        ];
+        $reference = (object) ['kind' => 'media-reference', 'assetId' => 'good', 'focalPoint' => (object) ['x' => -1, 'y' => 'bad']];
+        $image = self::node('image', 'studio.core/image', ['fit' => 'contain'], [], ['asset' => $reference]);
+        $image->responsive = (object) ['fit' => (object) ['medium' => 'scale-down']];
+        $gallery = self::node('photos', 'studio.core/gallery', ['lightbox' => true], [], [
+            'items' => [(object) ['kind' => 'media-reference', 'assetId' => 'missing'], $reference],
+        ]);
+        $gallery->responsive = $columns->responsive;
+        $result = (new CompositionRenderer())->render([$columns, $image, $gallery], new RenderContext(
+            resolveMedia: static fn (\stdClass $ref): ?ResolvedMedia => $ref->assetId === 'good'
+                ? new ResolvedMedia('/photo.png', 'Photo') : null,
+            visualStyles: true,
+        ));
+        foreach (
+            [
+                '--studio-columns-compact:1;--studio-columns-medium:2;--studio-columns-expanded:4',
+                '>[data-studio-layout]{gap:2rem}}@media (width>=75rem)',
+                'object-fit:scale-down;object-position:50% 50%',
+                '[data-studio-gallery] [data-studio-slide="0"]>a>img',
+                '--studio-gallery-columns:1}@media (width>=48rem)',
+            ] as $fragment
+        ) {
+            $this->assertStringContains($fragment, $result->css, 'Responsive controls emit scoped, effective styles.');
+        }
+    }
+
+    public function testVisualDisclosureGroupsAndLineNumbersStayLocal(): void
+    {
+        $items = [self::node('first', 'studio.core/accordion-item'), self::node('second', 'studio.core/accordion-item')];
+        $group = self::node('faq', 'studio.core/accordion', [], $items);
+        $code = self::node('example', 'studio.core/code', ['show-line-numbers' => true], [], ['source' => "one\r\n<script>"]);
+        $context = new RenderContext(visualStyles: true);
+        $renderer = new CompositionRenderer();
+        $result = $renderer->render([$group, $code], $context);
+        $this->assertSame(2, substr_count($result->html, '<details name="studio-s666171"'), 'Only accordion siblings share a group.');
+        $this->assertStringContains('<span data-studio-line="2">&lt;script&gt;</span>', $result->html, 'Line numbers preserve escaping.');
+        $group->properties = (object) ['allow-multiple' => true];
+        $this->assertStringExcludes('<details name=', $renderer->render([$group], $context)->html, 'Independent disclosures work without script.');
     }
 
     public function testRendersDeterministically(): void

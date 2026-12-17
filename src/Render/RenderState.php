@@ -57,6 +57,14 @@ final class RenderState
     private array $hiddenNodes = [];
 
     /**
+     * Named disclosure groups keyed only by their immediate child objects.
+     *
+     * @var array<int, string>
+     * @since   0.9.0+ (unreleased)
+     */
+    private array $accordionGroups = [];
+
+    /**
      * @param   RenderContext        $context   The host authority for this
      *     render.
      * @param   CompositionRenderer  $renderer  The engine that walks child
@@ -121,7 +129,40 @@ final class RenderState
      */
     public function renderChildren(\stdClass $node, string $slot): string
     {
-        return $this->renderNodes($this->slotNodes($node, $slot));
+        $children = $this->slotNodes($node, $slot);
+        if (
+            $this->context->visualStyles
+            && ($node->type ?? null) === BlockTypes::ACCORDION
+            && $slot === 'items'
+            && count($children) > 1
+            && Properties::property($node, 'allow-multiple') !== true
+        ) {
+            $group = 'studio-' . CompositionRenderer::scopeFor(Properties::stringValue($node->id ?? null));
+            foreach ($children as $child) {
+                $this->accordionGroups[spl_object_id($child)] = $group;
+            }
+            try {
+                return $this->renderNodes($children);
+            } finally {
+                foreach ($children as $child) {
+                    unset($this->accordionGroups[spl_object_id($child)]);
+                }
+            }
+        }
+
+        return $this->renderNodes($children);
+    }
+
+    /**
+     * Get a native details group name for exclusive accordion siblings.
+     *
+     * @param   \stdClass  $node  Accordion item being rendered.
+     * @return  ?string  The group name, or null for independent disclosures.
+     * @since   0.9.0+ (unreleased)
+     */
+    public function accordionGroup(\stdClass $node): ?string
+    {
+        return $this->accordionGroups[spl_object_id($node)] ?? null;
     }
 
     /**
@@ -216,6 +257,80 @@ final class RenderState
     public function isNodeHidden(string $nodeId): bool
     {
         return isset($this->hiddenNodes["node\0" . $nodeId]);
+    }
+
+    /**
+     * Vet an image exactly once before adding any fit or focal-point CSS.
+     * Selectors come exclusively from the block type and rendered position.
+     *
+     * @param   \stdClass  $node   Owning image, card, gallery or cover.
+     * @param   mixed      $value  Bound media reference.
+     * @param   int        $slide  Position among the admitted gallery items.
+     * @return  ?ResolvedMedia  The vetted image, or null when unavailable.
+     * @since   0.9.0+ (unreleased)
+     */
+    public function resolvedImage(\stdClass $node, mixed $value, int $slide = 0): ?ResolvedMedia
+    {
+        $media = $this->resolvedMedia($value);
+        if (!$this->context->visualStyles || $media === null || !$value instanceof \stdClass) {
+            return $media;
+        }
+
+        $type = $node->type ?? null;
+        $selector = match ($type) {
+            BlockTypes::IMAGE => 'figure',
+            BlockTypes::CARD => $media->caption !== null && $media->caption !== '' ? 'article>figure' : 'article',
+            BlockTypes::COVER => '[data-studio-cover]',
+            BlockTypes::GALLERY => '[data-studio-gallery] [data-studio-slide="' . $slide . '"]'
+                . (Properties::property($node, 'lightbox') === true ? '>a' : ''),
+            default => '',
+        };
+        $intent = $value->renditionIntent ?? null;
+        $hasIntent = $intent instanceof \stdClass && property_exists($intent, 'fit');
+        $properties = $node->properties ?? null;
+        $responsive = $node->responsive ?? null;
+        $hasFit = $type === BlockTypes::IMAGE && (
+            ($properties instanceof \stdClass && property_exists($properties, 'fit'))
+            || ($responsive instanceof \stdClass && property_exists($responsive, 'fit'))
+        );
+        if ($selector === '' || (!$hasIntent && !$hasFit && !property_exists($value, 'focalPoint'))) {
+            return $media;
+        }
+        $point = $value->focalPoint ?? null;
+        $scope = CompositionRenderer::scopeFor(Properties::stringValue($node->id ?? null));
+        $x = self::focalPercent($point instanceof \stdClass ? ($point->x ?? null) : null);
+        $y = self::focalPercent($point instanceof \stdClass ? ($point->y ?? null) : null);
+        $size = $type === BlockTypes::COVER ? '' : 'display:block;width:100%;height:auto;aspect-ratio:16/9;';
+        $style = static function (mixed $candidate) use ($scope, $selector, $size, $x, $y): string {
+            $fit = Properties::enumProperty($candidate, ['contain', 'scale-down', 'fill'], 'cover');
+
+            return '[data-studio-scope=' . $scope . '][data-studio-block]>' . $selector . '>img{'
+                . $size . 'object-fit:' . $fit . ';object-position:' . $x . '% ' . $y . '%}';
+        };
+        $this->css[] = $type !== BlockTypes::IMAGE || $hasIntent
+            ? $style($intent instanceof \stdClass ? ($intent->fit ?? null) : null)
+            : Properties::responsiveStyles($node, static fn (callable $read): string => $style($read('fit')));
+
+        return $media;
+    }
+
+    /**
+     * Percentage with at most two decimal places, centred for invalid
+     * coordinates. Match Math.round on the non-negative scaled value.
+     *
+     * @param   mixed  $value  Normalized coordinate between zero and one.
+     * @return  string  Locale-independent percentage number.
+     * @since   0.9.0+ (unreleased)
+     */
+    private static function focalPercent(mixed $value): string
+    {
+        if ((!is_float($value) && !is_int($value)) || !is_finite($value) || $value < 0 || $value > 1) {
+            return '50';
+        }
+        $scaled = $value * 10000;
+        $rounded = floor($scaled) + ($scaled - floor($scaled) >= 0.5 ? 1 : 0);
+
+        return (string) ($rounded / 100);
     }
 
     /**
