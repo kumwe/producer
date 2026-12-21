@@ -20,8 +20,9 @@
 /resources/studio-contract/conformance export-ignore
 /resources/studio-contract/schemas export-ignore
 
-# Published third-party license bytes are digest-bound and must retain any
-# upstream trailing space exactly rather than being normalized during review.
+# Published license text and minified modules are digest-bound. Preserve
+# whitespace inside upstream template literals and license text.
+/resources/studio-contract/browser/assets/*.min.js -text whitespace=-trailing-space
 /resources/studio-contract/browser/third-party-licenses/*.txt whitespace=-trailing-space
 
 # These obsolete idempotency seams stay outside package archives.

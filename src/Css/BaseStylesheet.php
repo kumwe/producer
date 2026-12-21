@@ -32,7 +32,7 @@ CSS;
      * Studio visual profile additions. Only trusted static selectors from
      * renderer-web's presentation-css.ts may appear here.
      *
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private const VISUAL_CSS = '[data-studio-align=start]{text-align:start}'
         . '[data-studio-align=stretch]{justify-self:stretch}'
@@ -87,7 +87,7 @@ CSS;
      * @return  string  The complete static base stylesheet text.
      * @since   0.1.0
      */
-    public static function css(bool $visualStyles = false): string
+    public static function css(bool $visualStyles = true): string
     {
         return $visualStyles
             ? str_replace('[data-studio-cover] img', '[data-studio-cover]>img', self::CSS) . self::VISUAL_CSS

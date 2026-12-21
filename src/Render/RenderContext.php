@@ -64,9 +64,9 @@ final class RenderContext
      *     marker grammar and emits only its fixed wrapper attribute.
      * @param   RenderPolicy  $policy  Bounded fallback for draft/preview,
      *     or exact registered-coordinate enforcement for published output.
-     * @param   bool  $visualStyles  Opt into Studio's updated block styling,
-     *     typography, card icons and motion. The default preserves the
-     *     exact output of the currently pinned renderer-web release.
+     * @param   bool  $visualStyles  Apply the pinned Studio block styling,
+     *     typography, card icons and motion. A host can explicitly disable
+     *     this profile while it updates its stylesheets.
      * @throws  \InvalidArgumentException  When the preview inventory is
      *     malformed, duplicated by node, or exceeds the pinned bound.
      * @since   0.1.0
@@ -78,7 +78,7 @@ final class RenderContext
         public readonly array $scopedStyles = [],
         public readonly ?array $previewMarkerMap = null,
         public readonly RenderPolicy $policy = RenderPolicy::Fallback,
-        public readonly bool $visualStyles = false,
+        public readonly bool $visualStyles = true,
     ) {
         $this->resolveBinding = $resolveBinding === null ? null : $resolveBinding(...);
         $this->resolveMedia = $resolveMedia === null ? null : $resolveMedia(...);

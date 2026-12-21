@@ -147,7 +147,7 @@ final class Properties
      * @param   callable(callable(string):mixed, callable(string):bool):string  $generate
      *     Generate a complete rule for each viewport.
      * @return  string  Changed rules in increasing viewport order.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     public static function responsiveStyles(\stdClass $node, callable $generate): string
     {
