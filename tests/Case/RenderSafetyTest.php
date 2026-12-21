@@ -302,9 +302,12 @@ final class RenderSafetyTest extends TestCase
             'body' => (object) ['style' => 'italic', 'decoration' => 'underline'],
         ];
         $renderer = new CompositionRenderer();
-        $legacy = $renderer->render([$node]);
-        $this->assertStringExcludes('#aA00Bb', $legacy->css, 'Pinned rendering does not opt into local typography.');
-        $this->assertStringExcludes('data-studio-card=', $legacy->html, 'Pinned card output stays unchanged.');
+        $styled = $renderer->render([$node]);
+        $this->assertStringContains('#aA00Bb', $styled->css, 'The default renderer includes local typography.');
+        $this->assertStringContains('data-studio-card="bordered"', $styled->html, 'The default renderer styles cards.');
+        $legacy = $renderer->render([$node], new RenderContext(visualStyles: false));
+        $this->assertStringExcludes('#aA00Bb', $legacy->css, 'Disabling visual styles omits local typography.');
+        $this->assertStringExcludes('data-studio-card=', $legacy->html, 'Disabling visual styles omits card decoration.');
 
         $context = new RenderContext(
             resolveBinding: static fn (\stdClass $node, string $port): mixed => match ($port) {
@@ -372,7 +375,9 @@ final class RenderSafetyTest extends TestCase
             'The nested action inherits page defaults independently of the parent card.',
         );
         $this->assertSame($before, json_encode($document, JSON_THROW_ON_ERROR), 'No inherited values are materialized on nodes.');
-        $this->assertStringExcludes('#102030', $renderer->renderDocument($document)->css, 'Pinned rendering ignores page defaults.');
+        $this->assertStringContains('#102030', $renderer->renderDocument($document)->css, 'Page typography applies by default.');
+        $minimal = $renderer->renderDocument($document, new RenderContext(visualStyles: false));
+        $this->assertStringExcludes('#102030', $minimal->css, 'Disabling visual styles omits page typography.');
         $this->assertStringExcludes('#102030', $renderer->render($document->roots, $context)->css, 'Defaults never leak into another render.');
         unset($card->typography);
         $reset = $renderer->renderDocument($document, $context);

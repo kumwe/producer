@@ -119,5 +119,46 @@
       "versions": "^1.0.0",
       "renderer": "org.example.renderer/twig"
     }
-  ]
+  ],
+  "siteStyle": {
+    "footerBlocks": [
+      {
+        "id": "site-title",
+        "type": "studio.core/heading",
+        "version": "1.0.0",
+        "authoring": { "mode": "content" },
+        "bindings": {
+          "text": {
+            "source": { "kind": "entry-field", "fieldPath": ["title"] },
+            "transforms": [],
+            "onNull": "empty",
+            "onError": "error"
+          }
+        },
+        "properties": { "level": 2 },
+        "slots": {}
+      }
+    ],
+    "headerStyle": { "align": "center", "letterSpacing": 0.75, "transform": "uppercase" },
+    "footerStyle": { "borderStyle": "dashed" },
+    "modules": [
+      { "kind": "heading", "position": "header", "label": "Shop" },
+      { "kind": "link", "position": "both", "label": "Support", "url": "/help" },
+      { "kind": "divider", "position": "footer" }
+    ],
+    "typography": {
+      "h1": {
+        "default": { "font": "serif", "color": "#456789", "decoration": "line" },
+        "secondary": { "font": "classic" },
+        "tertiary": { "font": "sans" },
+        "size": 56,
+        "mobileSize": 32,
+        "lineHeight": 1.15,
+        "ruleWidth": 2
+      },
+      "body": { "default": { "font": "system" } }
+    },
+    "menu": [{ "label": "Home", "url": "/" }],
+    "card": { "radius": 8, "shadow": "soft" }
+  }
 }

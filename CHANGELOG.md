@@ -3,13 +3,15 @@
 Delivered, repository-verified behaviour. Current development priorities are in
 [docs/roadmap.md](docs/roadmap.md).
 
-## Unreleased
+## 0.10.0 — 2026-12-21
 
-- Add opt-in `RenderContext(visualStyles: true)` for the updated Studio renderer, including
-  responsive layouts, image framing, card icons and surfaces, page type defaults, individual
-  text overrides, badge colours and motion.
-  Keep the default renderer and schema at the pinned release. See the
-  [host rollout steps](docs/host-guide.md#previewing-the-updated-studio-styles).
+- Adopt Studio `0.1.0-beta.22` from `4b5ccbf77c1a7f959f23fb9c08d36ece5a61b5aa`.
+  Verify all eight npm package digests, browser assets, archive and checksum. The updated
+  Blueprint, command and theme schemas ship with 319 testkit files.
+- Enable Studio visual styles by default for responsive layouts, image framing, card icons
+  and surfaces, page typography, local text overrides, badge colours and motion. Refresh
+  cached CSS and use the new asset URLs and integrity hashes together. See the
+  [host rollout steps](docs/host-guide.md#using-studio-visual-styles).
 - Document current package installation, live version/build badges and the Core host contract.
 - Replace completed handoff instructions with a durable release record; preserve all API, Studio
   pin, corpus and archive checks and the ongoing Twig integration objective.

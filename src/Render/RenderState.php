@@ -60,7 +60,7 @@ final class RenderState
      * Named disclosure groups keyed only by their immediate child objects.
      *
      * @var array<int, string>
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private array $accordionGroups = [];
 
@@ -69,7 +69,7 @@ final class RenderState
      * is copied onto a node or written to the host's linked content.
      *
      * @var array<string, array<string, string>>
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private readonly array $pageTypography;
 
@@ -98,7 +98,7 @@ final class RenderState
      *
      * @param   mixed  $local  Optional node typography.
      * @return  array<string, string>  Trusted CSS in renderer-web declaration order.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     public function textDeclarationsFor(mixed $local): array
     {
@@ -133,7 +133,7 @@ final class RenderState
      *
      * @param   mixed  $value  Decoded document or node typography.
      * @return  array<string, array<string, string>>  Declarations by part and setting.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private static function typographyLayer(mixed $value): array
     {
@@ -165,7 +165,7 @@ final class RenderState
      *
      * @param   mixed  $style  One decoded heading or body override.
      * @return  array<string, string>|null  Compiled declarations or null for invalid input.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private static function textDeclarations(mixed $style): ?array
     {
@@ -288,7 +288,7 @@ final class RenderState
      *
      * @param   \stdClass  $node  Accordion item being rendered.
      * @return  ?string  The group name, or null for independent disclosures.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     public function accordionGroup(\stdClass $node): ?string
     {
@@ -397,7 +397,7 @@ final class RenderState
      * @param   mixed      $value  Bound media reference.
      * @param   int        $slide  Position among the admitted gallery items.
      * @return  ?ResolvedMedia  The vetted image, or null when unavailable.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     public function resolvedImage(\stdClass $node, mixed $value, int $slide = 0): ?ResolvedMedia
     {
@@ -450,7 +450,7 @@ final class RenderState
      *
      * @param   mixed  $value  Normalized coordinate between zero and one.
      * @return  string  Locale-independent percentage number.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private static function focalPercent(mixed $value): string
     {

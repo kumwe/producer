@@ -229,8 +229,8 @@ absent:
 - `policy` — `Fallback` for draft/preview; `RequireRegistered` for published output. Strict policy
   derives each node's type/version/revision from `dependencyLock` and refuses an absent,
   ambiguous, or unregistered coordinate before returning markup.
-- `visualStyles` defaults to `false` so existing integrations retain the exact markup and CSS
-  from the pinned Studio release. Read the rollout steps below before opting in.
+- `visualStyles` defaults to `true` to match the pinned Studio renderer. The same setting
+  must be used for preview, public rendering and standalone base stylesheets.
 
 In draft/preview fallback policy, an unresolved block renders the bounded, labeled semantic
 fallback (`Unsupported Studio block …`) and everything else still works. Published rendering is
@@ -238,10 +238,10 @@ different by design: the trusted host explicitly registers each exact `BlockCoor
 own owner, signature, definition, and integrity checks, and strict policy fails closed if any lock
 does not resolve. Renderer implementations never self-declare or widen their authority.
 
-### Previewing the updated Studio styles
+### Using Studio visual styles
 
-Pass `visualStyles: true` to the existing `RenderContext` in both preview and public rendering
-when testing against the matching Studio renderer. Keep your binding and media callbacks,
+Producer 0.10.0 uses the visual profile by default. Hosts can pass `visualStyles: false` to
+`RenderContext` and `BaseStylesheet::css()` to disable the profile during rollout. Keep your binding and media callbacks,
 dependency checks and publication policy. Include this choice in rendered-page and asset cache
 keys. Deliver the new `RenderResult::css` bytes with their own integrity hash. Hosts that supply
 the base sheet separately can call `BaseStylesheet::css(visualStyles: true)`.
@@ -263,11 +263,10 @@ The animation kind remains in `properties.design.animation`. Optional `motion` s
 distance (1–150 px), duration (100–5000 ms), delay (0–5000 ms) and easing. Scroll-driven
 parallax uses direction and distance. All effects respect reduced motion.
 
-**Deployment dependency.** This checkout still pins Studio `0.1.0-beta.14`. That schema
-rejects the new `typography` and `motion` fields. The visual option changes rendering only.
+The Studio `0.1.0-beta.22` schemas admit bounded `typography` and `motion` values.
 Keep validating incoming documents against the pinned schema. Before enabling these controls
-in a hosted session, import the matching Studio contract release, update authoring assets and
-verify that the host can round-trip each field through save, reload, preview and publication.
+in a hosted session, update authoring assets and verify that the host can round-trip each
+field through save, reload, preview and publication.
 Only then advertise the corresponding capability at version `1.0.0`. Use
 `studio.renderer/page-typography` for page defaults, `studio.renderer/typography` for local
 text styles and `studio.renderer/motion` for animation controls. Omit each capability until
@@ -436,7 +435,7 @@ $locator = StudioBrowserAssetLocator::npmPackages('https://cdn.jsdelivr.net/npm'
 
 $module = $locator->locate('browser-module');
 echo $module->scriptElement();
-// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.14/dist/browser/assets/studio-browser-….min.js"
+// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.22/dist/browser/assets/studio-browser-….min.js"
 //         integrity="sha256-…" crossorigin="anonymous"></script>
 ```
 
@@ -455,13 +454,13 @@ Declare every non-layout child as a required `block-definition` contribution on 
 target. Producer checks the document shape. Studio checks the dependency and lock agreement
 when mounting, and the host must enforce its own permissions and slot policy when saving.
 
-At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.14`
+At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.22`
 with those exact options, including the ordered renderer requirements. Store the resulting
 definitions in the host catalog and lock their revisions in the session. Regenerate them
 and migrate stored locks when the options change. Production `layout-*-r1` locks cannot
 identify host-extended layouts. Before migrating, check for unsupported `design` properties
 and incompatible production pattern locks as described in
-[Studio ADR 0038](https://github.com/kumwe/studio/blob/83fac0b49c7cf91b8becbed507ded288c034b5b4/docs/decisions/0038-host-extended-core-layout-revision.md).
+[Studio ADR 0038](https://github.com/kumwe/studio/blob/4b5ccbf77c1a7f959f23fb9c08d36ece5a61b5aa/docs/decisions/0038-host-extended-core-layout-revision.md).
 
 ### Emitting the deployment pair
 

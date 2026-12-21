@@ -38,7 +38,7 @@ final class TextBlocks implements BlockRenderer
      * Studio's closed card icon library. Stored names only select a trusted
      * path. No part of a submitted icon name is inserted into SVG markup.
      *
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     public const CARD_ICONS = [
         'card-boxes' => 'M12 2l5 3v5l-5 3-5-3V5zM7 5l5 3 5-3m-5 3v5M7 10l-5 3v6l5 3 5-3 5 3 5-3v-6l-5-3M2 13l5 3 5-3 5 3 5-3M7 16v6m5-9v6m5-3v6',

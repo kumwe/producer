@@ -235,7 +235,7 @@ final class CompositionRenderer
      * @param   string     $scope  CSS-safe scope generated from the node id.
      * @param   string     $type   Full block type.
      * @return  string  Scoped rules in compact, medium and expanded order.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private static function blockStyles(\stdClass $node, string $scope, string $type): string
     {
@@ -255,7 +255,7 @@ final class CompositionRenderer
      * @param   callable(string):mixed  $read  Read the effective property.
      * @param   callable(string):bool   $has   Whether a property is present.
      * @return  string  The scoped rule or an empty string.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private static function viewportStyles(string $type, string $root, callable $read, callable $has): string
     {
@@ -397,7 +397,7 @@ final class CompositionRenderer
      * @param   string  $scope  CSS-safe scope generated from the node id.
      * @param   string  $type   The full block type.
      * @return  string  Scoped rules in renderer-web display order.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private static function typographyCss(array $styles, string $scope, string $type): string
     {
@@ -443,7 +443,7 @@ final class CompositionRenderer
      * @param   string  $scope  CSS-safe scope generated from the node id.
      * @param   string  $kind   Accepted, non-disabled design animation.
      * @return  string  Scoped keyframes, or no rules for invalid settings.
-     * @since   0.9.0+ (unreleased)
+     * @since   0.10.0
      */
     private static function motionCss(mixed $value, string $scope, string $kind): string
     {

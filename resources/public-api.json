@@ -196,7 +196,7 @@
                             "optional": true,
                             "default": {
                                 "kind": "value",
-                                "value": false
+                                "value": true
                             }
                         }
                     ],
@@ -3553,7 +3553,7 @@
                             "optional": true,
                             "default": {
                                 "kind": "value",
-                                "value": false
+                                "value": true
                             }
                         }
                     ],
