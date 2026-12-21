@@ -48,7 +48,8 @@ final class StudioDocumentSchemaRegistry
     /**
      * The complete closed set of canonical Studio documents Producer admits
      * for runtime consumers: the six extension contributions, persisted
-     * composition/model documents, host envelopes, and preview messages.
+     * composition/model documents, host envelopes, preview messages and
+     * the website theme, including its independently saved site style.
      *
      * @var list<string>
      *
@@ -68,6 +69,7 @@ final class StudioDocumentSchemaRegistry
         'host-request',
         'host-result',
         'preview-message',
+        'theme',
     ];
 
     /**

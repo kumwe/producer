@@ -95,6 +95,78 @@ final class Properties
     }
 
     /**
+     * Accept only six-digit RGB values for renderer-owned colours.
+     *
+     * @param   mixed  $value  Stored colour.
+     * @return  string  Exact RGB value or an empty string.
+     * @since   0.11.0
+     */
+    public static function siteColor(mixed $value): string
+    {
+        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/D', $value) === 1 ? $value : '';
+    }
+
+    /**
+     * Compile the closed Studio siteSurface vocabulary, without a selector.
+     * Cards handle padding and alignment separately so local choices win.
+     *
+     * @param   mixed  $surface  Host-supplied site surface.
+     * @param   bool   $card     Whether this is a card.
+     * @return  string  Safe CSS declarations, or an empty string.
+     * @since   0.11.0
+     */
+    public static function surfaceDeclarations(mixed $surface, bool $card = false): string
+    {
+        if (!$surface instanceof \stdClass) {
+            return '';
+        }
+        $parts = [];
+        foreach (['color', 'background'] as $key) {
+            $color = self::siteColor($surface->{$key} ?? null);
+            if ($color !== '') {
+                $parts[] = $key . ':' . $color;
+            }
+        }
+        $padding = self::integerProperty($surface->padding ?? null, 0, 128, -1);
+        if (!$card && $padding >= 0) {
+            $parts[] = 'padding:' . $padding . 'px';
+        }
+        $radius = self::integerProperty($surface->radius ?? null, 0, 100, -1);
+        if ($radius >= 0) {
+            $parts[] = 'border-radius:' . $radius . 'px';
+        }
+        $border = self::siteColor($surface->borderColor ?? null);
+        $width = self::integerProperty($surface->borderWidth ?? null, 0, 12, -1);
+        $style = self::enumProperty($surface->borderStyle ?? null, ['solid', 'dashed', 'dotted'], '');
+        if ($border !== '' || $width >= 0 || $style !== '') {
+            $parts[] = 'border:' . ($width >= 0 ? $width : 1) . 'px ' . ($style ?: 'solid') . ' ' . ($border ?: 'currentColor');
+        }
+        $shadow = match ($surface->shadow ?? null) {
+            'none' => 'none',
+            'soft' => '0 4px 16px #0002',
+            'strong' => '0 10px 32px #0005',
+            default => '',
+        };
+        if ($shadow !== '') {
+            $parts[] = 'box-shadow:' . $shadow;
+        }
+        $align = self::enumProperty($surface->align ?? null, ['start', 'center', 'end'], '');
+        if (!$card && $align !== '') {
+            $parts[] = 'text-align:' . $align;
+        }
+        $transform = self::enumProperty($surface->transform ?? null, ['none', 'uppercase', 'lowercase', 'capitalize'], '');
+        if ($transform !== '') {
+            $parts[] = 'text-transform:' . $transform;
+        }
+        $spacing = $surface->letterSpacing ?? null;
+        if ((is_int($spacing) || is_float($spacing)) && $spacing >= -5 && $spacing <= 30) {
+            $parts[] = 'letter-spacing:' . $spacing . 'px';
+        }
+
+        return implode(';', $parts);
+    }
+
+    /**
      * The closed tone vocabulary shared by toned blocks: error,
      * information, neutral, success, or warning — anything else is
      * neutral.

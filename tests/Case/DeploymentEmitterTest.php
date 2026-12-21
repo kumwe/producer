@@ -58,6 +58,39 @@ final class DeploymentEmitterTest extends TestCase
         );
     }
 
+    public function testHostedLayoutsComeFromTheAuthoritativeStartSnapshotOnly(): void
+    {
+        $emitter = self::emitter();
+        $target = self::fixture('authoring-target.core-layout.example.json');
+        $snapshot = self::fixture('authoring-session.example.json');
+        $snapshot->target = $target;
+        $schemas = StudioDocumentSchemaRegistry::fromVendoredCorpus();
+        $this->assertTrue(
+            $schemas->validateDefinition('authoring-session', 'snapshot', $snapshot)->valid(),
+            'The authoring start response admits a target with host fields alongside Studio blocks.'
+        );
+        foreach (['launch', 'session'] as $key) {
+            $document = self::hosted();
+            $document->{$key}->coreLayout = $target->coreLayout;
+            $refusal = $this->assertThrows(
+                static fn () => $emitter->document('article-studio', $document),
+                DeploymentException::class,
+                'An inline layout override cannot replace the server-authorized target.'
+            );
+            $this->assertTrue($refusal instanceof DeploymentException, 'Expected a typed deployment refusal.');
+            $this->assertSame('schema-invalid', $refusal->rejection(), 'Only the snapshot declares layout options.');
+        }
+        foreach (['includeProductionContent', 'includeProductionPresentation'] as $key) {
+            $target->coreLayout->{$key} = 'true';
+            $this->assertSame(
+                false,
+                $schemas->validateDefinition('authoring-session', 'snapshot', $snapshot)->valid(),
+                'The nested target must retain the strict ' . $key . ' schema.'
+            );
+            $target->coreLayout->{$key} = true;
+        }
+    }
+
     public function testAStandaloneDeploymentNeedsOnlyItsReleaseBinding(): void
     {
         $emitter = self::emitter();

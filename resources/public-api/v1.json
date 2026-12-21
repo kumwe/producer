@@ -1,7 +1,7 @@
 {
     "schema": "kumwe-package-public-api/v1",
     "package": "kumwe/producer",
-    "release": "0.10.0",
+    "release": "0.11.0",
     "namespace": "Kumwe\\Producer\\",
     "symbols": {
         "Kumwe\\Producer\\Canonical\\CanonicalEncodingException": {
@@ -2634,6 +2634,20 @@
                     ],
                     "return": "string"
                 },
+                "siteColor": {
+                    "visibility": "public",
+                    "static": true,
+                    "parameters": [
+                        {
+                            "name": "value",
+                            "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return": "string"
+                },
                 "stringProperty": {
                     "visibility": "public",
                     "static": true,
@@ -2686,6 +2700,27 @@
                             "by_reference": false,
                             "variadic": false,
                             "optional": false
+                        }
+                    ],
+                    "return": "string"
+                },
+                "surfaceDeclarations": {
+                    "visibility": "public",
+                    "static": true,
+                    "parameters": [
+                        {
+                            "name": "surface",
+                            "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        },
+                        {
+                            "name": "card",
+                            "type": "bool",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true
                         }
                     ],
                     "return": "string"
@@ -2748,6 +2783,11 @@
                     "static": false,
                     "readonly": true
                 },
+                "siteStyle": {
+                    "type": "?stdClass",
+                    "static": false,
+                    "readonly": true
+                },
                 "visualStyles": {
                     "type": "bool",
                     "static": false,
@@ -2804,6 +2844,13 @@
                         {
                             "name": "visualStyles",
                             "type": "bool",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true
+                        },
+                        {
+                            "name": "siteStyle",
+                            "type": "?stdClass",
                             "by_reference": false,
                             "variadic": false,
                             "optional": true
@@ -2989,7 +3036,11 @@
             "readonly": false,
             "parent": null,
             "interfaces": [],
-            "constants": {},
+            "constants": {
+                "FONT_STACKS": {
+                    "type": null
+                }
+            },
             "properties": {
                 "blockCoordinates": {
                     "type": "array",
@@ -3263,6 +3314,27 @@
                         {
                             "name": "local",
                             "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return": "array"
+                },
+                "textStylesFor": {
+                    "visibility": "public",
+                    "static": false,
+                    "parameters": [
+                        {
+                            "name": "local",
+                            "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        },
+                        {
+                            "name": "headingLevel",
+                            "type": "string",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false

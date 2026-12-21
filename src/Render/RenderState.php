@@ -17,6 +17,34 @@ namespace Kumwe\Producer\Render;
 final class RenderState
 {
     /**
+     * Exact local font stacks shared by Studio and host stylesheets.
+     *
+     * @var array<string, string>
+     * @since   0.11.0
+     */
+    public const FONT_STACKS = [
+        'system' => 'system-ui,sans-serif',
+        'sans' => 'Arial,Helvetica,sans-serif',
+        'serif' => 'Georgia,serif',
+        'classic' => '"Times New Roman",Times,serif',
+        'mono' => 'ui-monospace,monospace',
+        'inter' => 'Inter,sans-serif',
+        'urbanist' => 'Urbanist,sans-serif',
+        'roboto' => 'Roboto,sans-serif',
+        'lato' => 'Lato,sans-serif',
+        'montserrat' => 'Montserrat,sans-serif',
+        'opensans' => '"Open Sans",sans-serif',
+        'poppins' => 'Poppins,sans-serif',
+        'raleway' => 'Raleway,sans-serif',
+        'merriweather' => 'Merriweather,serif',
+        'nunito' => 'Nunito,sans-serif',
+        'verdana' => 'Verdana,sans-serif',
+        'trebuchet' => '"Trebuchet MS",sans-serif',
+        'tahoma' => 'Tahoma,sans-serif',
+        'garamond' => 'Garamond,serif',
+    ];
+
+    /**
      * Compiled per-node scoped stylesheets in encounter (document) order;
      * the composition renderer prepends the base stylesheet and drops
      * empty entries when assembling the result.
@@ -102,10 +130,21 @@ final class RenderState
      */
     public function textDeclarationsFor(mixed $local): array
     {
-        if (!$this->context->visualStyles) {
-            return [];
-        }
-        if ($local === null && $this->pageTypography === []) {
+        return array_map(static fn (array $part): string => $part['css'], $this->textStylesFor($local, 'h2'));
+    }
+
+    /**
+     * Resolve site roles only after merging local and page choices, using
+     * the actual heading level. Missing role values fall back to default.
+     *
+     * @param   mixed   $local  Optional node typography.
+     * @param   string  $headingLevel  Semantic level of the owning title.
+     * @return  array<string, array{css: string, decoration: string}>  CSS and ornament choices by part.
+     * @since   0.11.0
+     */
+    public function textStylesFor(mixed $local, string $headingLevel): array
+    {
+        if (!$this->context->visualStyles || ($local === null && $this->pageTypography === [])) {
             return [];
         }
         $overrides = self::typographyLayer($local);
@@ -115,13 +154,32 @@ final class RenderState
             if ($effective === []) {
                 continue;
             }
+            $level = $part === 'body' ? 'body' : $headingLevel;
+            $group = $this->context->siteStyle->typography->{$level} ?? null;
             $ordered = [];
+            $decoration = '';
             foreach (['color', 'font', 'style', 'weight', 'decoration'] as $key) {
-                if (isset($effective[$key])) {
-                    $ordered[] = $effective[$key];
+                if (!isset($effective[$key])) {
+                    continue;
+                }
+                $choice = $effective[$key];
+                if (in_array($choice, ['default', 'secondary', 'tertiary'], true)) {
+                    $role = $group instanceof \stdClass ? ($group->{$choice} ?? null) : null;
+                    $fallback = $group instanceof \stdClass ? ($group->default ?? null) : null;
+                    $choice = ($role instanceof \stdClass ? ($role->{$key} ?? null) : null)
+                        ?? ($fallback instanceof \stdClass ? ($fallback->{$key} ?? null) : null);
+                }
+                $css = self::textDeclaration($key, $choice);
+                if ($css !== '') {
+                    $ordered[] = $css;
+                    if ($key === 'decoration' && is_string($choice)) {
+                        $decoration = $choice;
+                    }
                 }
             }
-            $styles[$part] = implode(';', $ordered);
+            if ($ordered !== []) {
+                $styles[$part] = ['css' => implode(';', $ordered), 'decoration' => $decoration];
+            }
         }
 
         return $styles;
@@ -132,7 +190,7 @@ final class RenderState
      * hide valid page defaults, or vice versa.
      *
      * @param   mixed  $value  Decoded document or node typography.
-     * @return  array<string, array<string, string>>  Declarations by part and setting.
+     * @return  array<string, array<string, string>>  Validated choices by part and setting.
      * @since   0.10.0
      */
     private static function typographyLayer(mixed $value): array
@@ -149,65 +207,58 @@ final class RenderState
             if (!property_exists($value, $part)) {
                 continue;
             }
-            $declarations = self::textDeclarations($value->{$part});
-            if ($declarations === null) {
+            $style = $value->{$part};
+            if (!$style instanceof \stdClass || count((array) $style) > 5) {
                 return [];
             }
-            $layer[$part] = $declarations;
+            foreach (get_object_vars($style) as $key => $choice) {
+                if (!is_string($key) || !is_string($choice)) {
+                    return [];
+                }
+                $role = in_array($key, ['color', 'font', 'decoration'], true)
+                    && in_array($choice, ['default', 'secondary', 'tertiary'], true);
+                if (!$role && self::textDeclaration($key, $choice) === '') {
+                    return [];
+                }
+                $layer[$part][$key] = $choice;
+            }
         }
 
         return $layer;
     }
 
     /**
-     * Only exact RGB colours and fixed local font, emphasis and decoration
-     * choices can become declarations. No free-form CSS or font URLs.
+     * Validate literals from both the host's role map and stored content
+     * against the same closed vocabulary. Never interpret raw CSS or URLs.
      *
-     * @param   mixed  $style  One decoded heading or body override.
-     * @return  array<string, string>|null  Compiled declarations or null for invalid input.
-     * @since   0.10.0
+     * @param   string  $key     Typography setting.
+     * @param   mixed   $choice  Selected literal.
+     * @return  string  Safe CSS declaration, or empty for unknown settings.
+     * @since   0.11.0
      */
-    private static function textDeclarations(mixed $style): ?array
+    private static function textDeclaration(string $key, mixed $choice): string
     {
-        if (!$style instanceof \stdClass || count((array) $style) > 5) {
-            return null;
-        }
-        $declarations = [];
-        if (property_exists($style, 'color')) {
-            if (!is_string($style->color) || preg_match('/^#[0-9a-fA-F]{6}$/D', $style->color) !== 1) {
-                return null;
-            }
-            $declarations['color'] = 'color:' . $style->color;
-        }
-        $choices = [
-            'font' => ['font-family', [
-                'system' => 'system-ui,sans-serif',
-                'sans' => 'Arial,Helvetica,sans-serif',
-                'serif' => 'Georgia,serif',
-                'classic' => '"Times New Roman",Times,serif',
-                'mono' => 'ui-monospace,monospace',
-            ]],
-            'style' => ['font-style', ['normal' => 'normal', 'italic' => 'italic']],
-            'weight' => ['font-weight', ['regular' => '400', 'medium' => '500', 'bold' => '700']],
-            'decoration' => ['text-decoration', [
-                'none' => 'none',
-                'underline' => 'underline',
-                'line-through' => 'line-through',
-                'overline' => 'overline',
-            ]],
-        ];
-        foreach ($choices as $key => [$property, $allowed]) {
-            if (!property_exists($style, $key)) {
-                continue;
-            }
-            $selection = $style->{$key};
-            if (!is_string($selection) || !isset($allowed[$selection])) {
-                return null;
-            }
-            $declarations[$key] = $property . ':' . $allowed[$selection];
+        if (!is_string($choice)) {
+            return '';
         }
 
-        return count((array) $style) === count($declarations) ? $declarations : null;
+        return match ($key) {
+            'color' => Properties::siteColor($choice) !== '' ? 'color:' . $choice : '',
+            'font' => isset(self::FONT_STACKS[$choice]) ? 'font-family:' . self::FONT_STACKS[$choice] : '',
+            'style' => in_array($choice, ['normal', 'italic'], true) ? 'font-style:' . $choice : '',
+            'weight' => match ($choice) {
+                'regular' => 'font-weight:400',
+                'medium' => 'font-weight:500',
+                'bold' => 'font-weight:700',
+                default => '',
+            },
+            'decoration' => match ($choice) {
+                'line', 'bullet' => 'text-decoration:none',
+                'none', 'underline', 'line-through', 'overline' => 'text-decoration:' . $choice,
+                default => '',
+            },
+            default => '',
+        };
     }
 
     /**

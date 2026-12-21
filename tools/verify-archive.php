@@ -207,8 +207,8 @@ foreach ($groups as $group) {
         $corpusCount++;
     }
 }
-if ($corpusCount !== 319) {
-    $errors[] = 'The Studio corpus manifest must name exactly 319 files.';
+if ($corpusCount !== 320) {
+    $errors[] = 'The Studio corpus manifest must name exactly 320 files.';
 }
 
 $browserPin = is_array($pin['browser_artifacts'] ?? null) ? $pin['browser_artifacts'] : [];
@@ -234,26 +234,26 @@ if (
 ) {
     $errors[] = 'The Studio PIN does not carry the exact browser proof members.';
 }
-$archiveSha256 = '133833744757f812ac336cda46b1f525a11b8121e00e9d7efd0396cc27a2c1c2';
-$archiveFile = 'studio-browser-0.1.0-beta.22-' . substr($archiveSha256, 0, 16) . '.tar';
-$archiveTag = 'studio-v0.1.0-beta.22';
+$archiveSha256 = '5cbe138921a74ee2219c6372325e3cd1877a805a2c77ac6cb440ac1cf152e065';
+$archiveFile = 'studio-browser-0.1.0-beta.25-' . substr($archiveSha256, 0, 16) . '.tar';
+$archiveTag = 'studio-v0.1.0-beta.25';
 $downloadRoot = 'https://github.com/kumwe/studio/releases/download/' . $archiveTag . '/';
 $expectedArchivePin = [
-    'archive_stem' => 'studio-browser-0.1.0-beta.22',
+    'archive_stem' => 'studio-browser-0.1.0-beta.25',
     'status' => 'verified-publication',
     'archive_file' => $archiveFile,
-    'archive_bytes' => 1573888,
+    'archive_bytes' => 1576448,
     'archive_budget_bytes' => 2097152,
     'archive_sha256' => $archiveSha256,
-    'archive_sha512' => '2a2539317a8d06f3219416c863ef1ee3c579ccae12556b50db3f57baa17a47eb'
-        . '18d4e65dd63d911a7929175489ac953707b5c53268830cdc59d7f4a5b8f85962',
-    'archive_integrity' => 'sha512-KiU5MXqNBvMhlBbIY+8e48V5zK4SVWtQ2z9XuqF6R+sY1OZd1j2RGnkpF'
-        . '1SJrJU3B7XFMmiDDNxZ1/SluPhZYg==',
-    'manifest_sha256' => 'ee7e2f8ecd20d015cafb26bc80922b25125319cc89df304d879c5a74a6341f25',
+    'archive_sha512' => '34f115b15853445fb74411c06acaf771563d0934795bb00d671dfafb0fa3f5af'
+        . 'fee6513ba043ec1b3f17624436e84d61526d23f43db4d08ad0f055d193212a04',
+    'archive_integrity' => 'sha512-NPEVsVhTRF+3RBHAasr3cVY9CTR5W7ANZx36+w+j9a/+5lE7oEPsGz8XY'
+        . 'kQ26E1hUm0j9D200IrQ8FXRkyEqBA==',
+    'manifest_sha256' => 'a160621ea0f311682a55dfc90994c61b69c4f97225ed79d98026e79ca523e662',
     'member_count' => 74,
     'checksum_file' => $archiveFile . '.sha256',
     'checksum_bytes' => 116,
-    'checksum_sha256' => '406b92ddda600842cf4aff804370453db97bb593ba2312fe026ac8dd5473344d',
+    'checksum_sha256' => '290950e8921eae02b544271b3b0ee34ccf1dbb7aa798dad636ca77c42ab5f232',
     'publication_status' => 'available',
     'tag' => $archiveTag,
     'release_url' => 'https://github.com/kumwe/studio/releases/tag/' . $archiveTag,
@@ -299,9 +299,9 @@ foreach ($resolvedAssets as $entry) {
 $browserRelease = is_array($browser['release'] ?? null) ? $browser['release'] : [];
 if (
     array_keys($assetRoles) !== ['browser-module', 'enhancement-runtime']
-    || ($browserRelease['version'] ?? null) !== '0.1.0-beta.22'
+    || ($browserRelease['version'] ?? null) !== '0.1.0-beta.25'
 ) {
-    $errors[] = 'The package must contain both exact Studio beta.22 browser runtime assets.';
+    $errors[] = 'The package must contain both exact Studio beta.25 browser runtime assets.';
 }
 
 $manifestAssets = is_array($browser['assets'] ?? null) ? $browser['assets'] : [];
@@ -434,7 +434,7 @@ $expectedRoots = ['CHANGELOG.md', 'CHARTER.md', 'LICENSE', 'README.md',
 if ($actualRoots !== $expectedRoots) {
     $errors[] = 'Archive roots differ: ' . implode(', ', $actualRoots);
 }
-if (count($expected) !== 478 + count($governanceFiles)) {
+if (count($expected) !== 479 + count($governanceFiles)) {
     $errors[] = 'The reviewed package file set no longer matches the reviewed runtime plus governance inventory.';
 }
 foreach (array_diff_key($expected, $actual) as $relative => $_) {
@@ -449,5 +449,5 @@ if ($errors !== []) {
     exit(1);
 }
 
-echo "Composer archive verified: " . count($expected) . " files, 76 public types, 55 Studio schemas, 319 corpus files, "
+echo "Composer archive verified: " . count($expected) . " files, 76 public types, 55 Studio schemas, 320 corpus files, "
     . "14 redistribution files, and a non-vendored 74-member outer-archive proof.\n";
