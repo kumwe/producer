@@ -3,11 +3,23 @@
 Delivered, repository-verified behaviour. Current development priorities are in
 [docs/roadmap.md](docs/roadmap.md).
 
+## 0.11.0 — 2026-12-21
+
+- Adopt Studio `0.1.0-beta.25` from `58b11870ed5ba4964efd5684d1475af150cede29`.
+  Verify the eight published npm packages, browser archive, detached checksum, 55 schemas
+  and 320 testkit files. Deploy the new browser assets and integrity values together.
+- Support mixed Studio and host blocks through `includeProductionContent`. Enable Studio
+  design controls and animation independently through `includeProductionPresentation`.
+  Regenerate the layout definitions and migrate existing revision locks before opting in.
+- Validate Studio themes and standalone website settings. Pass `siteStyle` to `RenderContext`
+  for per-level typography roles, local fonts, line and bullet decorations, layout spacing,
+  card and button styles and motion defaults. See the [host guide](docs/host-guide.md#using-studio-visual-styles).
+
 ## 0.10.0 — 2026-12-21
 
 - Adopt Studio `0.1.0-beta.22` from `4b5ccbf77c1a7f959f23fb9c08d36ece5a61b5aa`.
   Verify all eight npm package digests, browser assets, archive and checksum. The updated
-  Blueprint, command and theme schemas ship with 319 testkit files.
+  Blueprint, command and theme schemas ship with 320 testkit files.
 - Enable Studio visual styles by default for responsive layouts, image framing, card icons
   and surfaces, page typography, local text overrides, badge colours and motion. Refresh
   cached CSS and use the new asset URLs and integrity hashes together. See the

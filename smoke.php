@@ -127,17 +127,17 @@ declare(strict_types=1);
             }
         }
     }
-    if (count($corpusFiles) !== 319) {
-        $errors[] = 'The package must contain exactly 319 released Studio corpus files.';
+    if (count($corpusFiles) !== 320) {
+        $errors[] = 'The package must contain exactly 320 released Studio corpus files.';
     }
 
     try {
         $release = \Kumwe\Producer\Schema\StudioContractResources::releaseRecord();
         if (
-            $release->release() !== '0.1.0-beta.22'
-            || $release->sourceCommit() !== '4b5ccbf77c1a7f959f23fb9c08d36ece5a61b5aa'
+            $release->release() !== '0.1.0-beta.25'
+            || $release->sourceCommit() !== '58b11870ed5ba4964efd5684d1475af150cede29'
         ) {
-            $errors[] = 'The installed Studio beta.22 release coordinate or provenance commit drifted.';
+            $errors[] = 'The installed Studio beta.25 release coordinate or provenance commit drifted.';
         }
         $browser = \Kumwe\Producer\Schema\StudioContractResources::browserAsset('browser-module');
         $enhancement = \Kumwe\Producer\Schema\StudioContractResources::browserAsset('enhancement-runtime');
@@ -168,5 +168,5 @@ declare(strict_types=1);
     }
 
     $mode = $noDev ? 'authoritative no-dev' : 'development';
-    echo "Package smoke verified ({$mode}): 76 public types, 55 Studio schemas, 319 corpus files.\n";
+    echo "Package smoke verified ({$mode}): 76 public types, 55 Studio schemas, 320 corpus files.\n";
 })();

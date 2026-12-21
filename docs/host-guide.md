@@ -240,7 +240,7 @@ does not resolve. Renderer implementations never self-declare or widen their aut
 
 ### Using Studio visual styles
 
-Producer 0.10.0 uses the visual profile by default. Hosts can pass `visualStyles: false` to
+Since 0.10.0, Producer uses the visual profile by default. Hosts can pass `visualStyles: false` to
 `RenderContext` and `BaseStylesheet::css()` to disable the profile during rollout. Keep your binding and media callbacks,
 dependency checks and publication policy. Include this choice in rendered-page and asset cache
 keys. Deliver the new `RenderResult::css` bytes with their own integrity hash. Hosts that supply
@@ -259,11 +259,23 @@ choice restores the page setting. Clearing both leaves the host theme in control
 The renderer validates each layer independently and leaves nodes, bindings and Entry values
 untouched. Calling `render()` with just the roots cannot supply page defaults.
 
+For website defaults, validate the saved profile with
+`StudioDocumentSchemaRegistry::fromVendoredCorpus()->validateDefinition('theme', 'siteStyle', $style)`
+and check `valid()` before passing `siteStyle: $style` to `RenderContext`. Use the same approved
+revision for each page and shared region in preview and delivery. Include the revision in cache keys.
+The host still controls saving, resolving shared blocks, website-wide CSS and page structure.
+
+For blocks, Producer applies website spacing, card and button surfaces, link colours and motion
+defaults. Heading and body choices can refer to the `default`, `secondary` or `tertiary` site role.
+A missing colour, font or decoration falls back to that level's default. Line and bullet decorations
+use the site's rule settings. Hosts can share the exact font allowlist through `RenderState::FONT_STACKS`
+and use `Properties::surfaceDeclarations($surface)` with their own trusted selectors.
+
 The animation kind remains in `properties.design.animation`. Optional `motion` settings control direction,
 distance (1–150 px), duration (100–5000 ms), delay (0–5000 ms) and easing. Scroll-driven
 parallax uses direction and distance. All effects respect reduced motion.
 
-The Studio `0.1.0-beta.22` schemas admit bounded `typography` and `motion` values.
+The Studio `0.1.0-beta.25` schemas admit bounded `typography` and `motion` values.
 Keep validating incoming documents against the pinned schema. Before enabling these controls
 in a hosted session, update authoring assets and verify that the host can round-trip each
 field through save, reload, preview and publication.
@@ -435,7 +447,7 @@ $locator = StudioBrowserAssetLocator::npmPackages('https://cdn.jsdelivr.net/npm'
 
 $module = $locator->locate('browser-module');
 echo $module->scriptElement();
-// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.22/dist/browser/assets/studio-browser-….min.js"
+// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.25/dist/browser/assets/studio-browser-….min.js"
 //         integrity="sha256-…" crossorigin="anonymous"></script>
 ```
 
@@ -450,17 +462,31 @@ renders as a deferred, integrity-checked classic script.
 For a hosted section, stack, grid or columns that accepts host blocks, put `coreLayout` on
 the target in the authoritative start snapshot. See the
 [pinned example](../resources/studio-contract/testkit/fixtures/authoring-target.core-layout.example.json).
-Declare every non-layout child as a required `block-definition` contribution on the same
+Declare every listed non-layout child as a required `block-definition` contribution on the same
 target. Producer checks the document shape. Studio checks the dependency and lock agreement
 when mounting, and the host must enforce its own permissions and slot policy when saving.
 
-At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.22`
+Set `coreLayout.includeProductionContent` to `true` to place ordinary Studio content next to
+host fields. Keep `acceptedChildTypes` limited to host types and the four layout types. The
+Studio catalog supplies its own production types, and each available block still needs a
+session lock. Leave both content and presentation options disabled to preserve the original
+layout revisions.
+See [Studio ADR 0045](https://github.com/kumwe/studio/blob/58b11870ed5ba4964efd5684d1475af150cede29/docs/decisions/0045-mixed-layout-content.md).
+
+Set `coreLayout.includeProductionPresentation` to `true` to use Studio's design controls and
+animations on the layout blocks themselves. The option is independent of child admission.
+With production content enabled, call `createCoreProductionPatterns(coreLayout)` and request
+the exact returned starter versions as contribution dependencies. Studio registers these
+built-ins upon mounting. Keep duplicate pattern payloads out of the deployment document.
+See [Studio ADR 0046](https://github.com/kumwe/studio/blob/58b11870ed5ba4964efd5684d1475af150cede29/docs/decisions/0046-hosted-layout-presentation.md).
+
+At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.25`
 with those exact options, including the ordered renderer requirements. Store the resulting
 definitions in the host catalog and lock their revisions in the session. Regenerate them
 and migrate stored locks when the options change. Production `layout-*-r1` locks cannot
 identify host-extended layouts. Before migrating, check for unsupported `design` properties
 and incompatible production pattern locks as described in
-[Studio ADR 0038](https://github.com/kumwe/studio/blob/4b5ccbf77c1a7f959f23fb9c08d36ece5a61b5aa/docs/decisions/0038-host-extended-core-layout-revision.md).
+[Studio ADR 0038](https://github.com/kumwe/studio/blob/58b11870ed5ba4964efd5684d1475af150cede29/docs/decisions/0038-host-extended-core-layout-revision.md).
 
 ### Emitting the deployment pair
 

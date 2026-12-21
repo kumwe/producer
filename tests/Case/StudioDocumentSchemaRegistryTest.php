@@ -39,7 +39,7 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
             [
                 'block-definition', 'pattern', 'field-adapter', 'inspector',
                 'design-vocabulary', 'migration', 'blueprint', 'content-model',
-                'entry', 'host-error', 'host-request', 'host-result', 'preview-message',
+                'entry', 'host-error', 'host-request', 'host-result', 'preview-message', 'theme',
             ],
             StudioDocumentSchemaRegistry::DOCUMENT_KINDS,
             'The public document set must remain explicit and closed.'
@@ -60,7 +60,7 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
             $this->assertSame([], $result->diagnostics(), 'A passing document must carry no diagnostics.');
             $validated[] = basename($file);
         }
-        $this->assertSame(12, count($validated), 'Every released runtime-document fixture must be exercised.');
+        $this->assertSame(13, count($validated), 'Every released runtime-document fixture must be exercised.');
 
         $request = CanonicalJson::decode(<<<'JSON'
             {
@@ -78,6 +78,58 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
         $this->assertTrue($result->valid(), 'A canonical host request must pass its cross-document closure.');
         $result = $registry->validate('host-result', CanonicalJson::decode('{"value":null,"revision":"r2"}'));
         $this->assertTrue($result->valid(), 'A canonical host result must pass its common-schema references.');
+    }
+
+    public function testHostLayoutsRequireIndependentBooleanOptionsForContentAndPresentation(): void
+    {
+        $registry = StudioDocumentSchemaRegistry::fromVendoredCorpus();
+        $file = self::testkitRoot() . '/fixtures/authoring-target.core-layout.example.json';
+        $target = CanonicalJson::decode((string) file_get_contents($file));
+        if (!$target instanceof \stdClass || !$target->coreLayout instanceof \stdClass) {
+            throw new \LogicException('Expected an authoring target with a core layout.');
+        }
+        $layout = $target->coreLayout;
+        foreach (['includeProductionContent', 'includeProductionPresentation'] as $key) {
+            $this->assertSame(true, $layout->{$key}, 'The mixed layout fixture enables ' . $key . '.');
+            foreach ([true, false, 'true', 1, null] as $value) {
+                $layout->{$key} = $value;
+                $this->assertSame(
+                    is_bool($value),
+                    $registry->validateDefinition('authoring-target', 'declaration', $target)->valid(),
+                    'The ' . $key . ' option must be a boolean.'
+                );
+            }
+            unset($layout->{$key});
+        }
+        $this->assertTrue(
+            $registry->validateDefinition('authoring-target', 'declaration', $target)->valid(),
+            'An omitted choice preserves the original host-only layout.'
+        );
+    }
+
+    public function testWebsiteStyleIsValidatedIndependentlyOfTheThemeEnvelope(): void
+    {
+        $registry = StudioDocumentSchemaRegistry::fromVendoredCorpus();
+        $theme = CanonicalJson::decode((string) file_get_contents(self::testkitRoot() . '/fixtures/theme.example.json'));
+        if (!$theme instanceof \stdClass) {
+            throw new \LogicException('Expected a theme fixture.');
+        }
+        $this->assertTrue(
+            $registry->validateDefinition('theme', 'siteStyle', $theme->siteStyle)->valid(),
+            'A site style with shared blocks and typography can be saved separately from the theme.'
+        );
+        foreach (['module', 'region', 'style'] as $kind) {
+            $file = self::testkitRoot() . '/invalid/theme.unsafe-site-' . $kind . '.json';
+            $vector = CanonicalJson::decode((string) file_get_contents($file));
+            if (!$vector instanceof \stdClass || !$vector->value instanceof \stdClass) {
+                throw new \LogicException('Expected an invalid theme fixture.');
+            }
+            $this->assertSame(
+                false,
+                $registry->validateDefinition('theme', 'siteStyle', $vector->value->siteStyle)->valid(),
+                'Removing the theme envelope must not admit an unsafe site ' . $kind . '.'
+            );
+        }
     }
 
     public function testContextualAuthoringDocumentsValidateThroughTheirPinnedDefinitions(): void
@@ -130,6 +182,7 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
             'authoring-target.core-layout-duplicate-type.json' => ['/coreLayout/acceptedChildTypes', 'uniqueItems'],
             'authoring-target.core-layout-empty-renderers.json' => ['/coreLayout/rendererRequirements', 'minItems'],
             'authoring-target.core-layout-missing-types.json' => ['/coreLayout', 'required'],
+            'authoring-target.core-layout-presentation.json' => ['/coreLayout/includeProductionPresentation', 'type'],
             'authoring-target.core-layout-reserved-type.json' => ['/coreLayout/acceptedChildTypes/1', 'anyOf'],
             'authoring-target.core-layout-too-many-types.json' => ['/coreLayout/acceptedChildTypes', 'maxItems'],
         ];
@@ -223,7 +276,7 @@ final class StudioDocumentSchemaRegistryTest extends TestCase
                 basename($file) . ' diagnostics must be deterministic across fresh runs.'
             );
         }
-        $this->assertSame(29, $validated, 'Every hostile fixture for the exposed document kinds must run.');
+        $this->assertSame(33, $validated, 'Every hostile fixture for the exposed document kinds must run.');
     }
 
     public function testUnknownKindsAndInconsistentVerdictsAreRefused(): void

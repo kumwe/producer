@@ -67,6 +67,8 @@ final class RenderContext
      * @param   bool  $visualStyles  Apply the pinned Studio block styling,
      *     typography, card icons and motion. A host can explicitly disable
      *     this profile while it updates its stylesheets.
+     * @param   ?\stdClass  $siteStyle  Host-validated Studio theme siteStyle.
+     *     Only bounded block-level settings are applied by this renderer.
      * @throws  \InvalidArgumentException  When the preview inventory is
      *     malformed, duplicated by node, or exceeds the pinned bound.
      * @since   0.1.0
@@ -79,6 +81,7 @@ final class RenderContext
         public readonly ?array $previewMarkerMap = null,
         public readonly RenderPolicy $policy = RenderPolicy::Fallback,
         public readonly bool $visualStyles = true,
+        public readonly ?\stdClass $siteStyle = null,
     ) {
         $this->resolveBinding = $resolveBinding === null ? null : $resolveBinding(...);
         $this->resolveMedia = $resolveMedia === null ? null : $resolveMedia(...);

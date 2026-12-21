@@ -193,8 +193,15 @@ final class CompositionRenderer
         }
         $type = Properties::stringValue($node->type ?? null);
         if ($state->context->visualStyles) {
-            $state->css[] = self::blockStyles($node, $scope, $type);
-            $state->css[] = self::typographyCss($state->textDeclarationsFor($node->typography ?? null), $scope, $type);
+            $site = $state->context->siteStyle;
+            $state->css[] = self::blockStyles($node, $scope, $type, $site);
+            $level = match ($type) {
+                BlockTypes::HEADING => 'h' . Properties::integerProperty(Properties::property($node, 'level'), 1, 6, 2),
+                BlockTypes::ARTICLE => 'h2',
+                default => 'h3',
+            };
+            $styles = $state->textStylesFor($node->typography ?? null, $level);
+            $state->css[] = self::typographyCss($styles, $scope, $type, $level, $site);
         }
         $presentation = $this->presentationAttributes($node, $scope, $state);
         if ($state->context->visualStyles && $type === BlockTypes::CARD) {
@@ -234,16 +241,17 @@ final class CompositionRenderer
      * @param   \stdClass  $node   Decoded node.
      * @param   string     $scope  CSS-safe scope generated from the node id.
      * @param   string     $type   Full block type.
+     * @param   ?\stdClass  $site  Website defaults.
      * @return  string  Scoped rules in compact, medium and expanded order.
      * @since   0.10.0
      */
-    private static function blockStyles(\stdClass $node, string $scope, string $type): string
+    private static function blockStyles(\stdClass $node, string $scope, string $type, ?\stdClass $site): string
     {
         $root = '[data-studio-scope=' . $scope . '][data-studio-block][data-studio-node]';
 
         return Properties::responsiveStyles(
             $node,
-            static fn (callable $read, callable $has): string => self::viewportStyles($type, $root, $read, $has),
+            static fn (callable $read, callable $has): string => self::viewportStyles($type, $root, $read, $has, $site),
         );
     }
 
@@ -254,11 +262,17 @@ final class CompositionRenderer
      * @param   string                  $root  Scoped block selector.
      * @param   callable(string):mixed  $read  Read the effective property.
      * @param   callable(string):bool   $has   Whether a property is present.
+     * @param   ?\stdClass              $site  Website defaults.
      * @return  string  The scoped rule or an empty string.
      * @since   0.10.0
      */
-    private static function viewportStyles(string $type, string $root, callable $read, callable $has): string
-    {
+    private static function viewportStyles(
+        string $type,
+        string $root,
+        callable $read,
+        callable $has,
+        ?\stdClass $site,
+    ): string {
         $appearance = $read('appearance');
         $hues = [
             'error' => '#b42318',
@@ -278,7 +292,8 @@ final class CompositionRenderer
             case BlockTypes::COLUMNS:
             case BlockTypes::GRID:
                 $parts = [];
-                if ($type === BlockTypes::SECTION && ($has('alignment') || $has('spacing'))) {
+                $spacing = Properties::integerProperty($site->spacing ?? null, 0, 128, -1);
+                if ($type === BlockTypes::SECTION && ($has('alignment') || $has('spacing') || $spacing >= 0)) {
                     $parts[] = 'display:grid';
                 }
                 if ($has('spacing')) {
@@ -288,6 +303,8 @@ final class CompositionRenderer
                         'spacious' => '2rem',
                         default => '1rem',
                     };
+                } elseif ($spacing >= 0) {
+                    $parts[] = 'gap:' . $spacing . 'px';
                 }
                 if ($has('alignment')) {
                     $parts[] = 'align-items:' . Properties::enumProperty($read('alignment'), ['start', 'center', 'end'], 'stretch');
@@ -310,8 +327,18 @@ final class CompositionRenderer
                 };
                 $padding = $appearance === 'bordered' || $appearance === 'elevated' ? 'var(--studio-card-padding,1rem)' : '0';
 
+                $card = ($site !== null && ($site->card ?? null) instanceof \stdClass) ? $site->card : null;
+                $inset = Properties::integerProperty($card->padding ?? null, 0, 128, -1);
+                $align = Properties::enumProperty($card->align ?? null, ['start', 'center', 'end'], '');
+                $color = Properties::siteColor($card->color ?? null);
+                $theme = Properties::surfaceDeclarations($card, true);
+                $text = $root . '>article>[data-studio-part=content] :where(p,li,th,td,blockquote)';
+
                 return $root . '{border-radius:.75rem;' . $surface . '}'
-                    . $root . ':not([data-studio-padding]){padding:' . $padding . '}'
+                    . $root . ':not([data-studio-padding]){padding:' . ($inset >= 0 ? $inset . 'px' : $padding) . '}'
+                    . ($theme !== '' ? $root . '{' . $theme . '}' : '')
+                    . ($align !== '' ? $root . ':not([data-studio-align]){text-align:' . $align . '}' : '')
+                    . ($color !== '' ? $text . '{color:' . $color . '}' : '')
                     . $root . '[data-studio-inverse=true]{background:var(--studio-inverse-background,CanvasText)}';
             case BlockTypes::CALL_TO_ACTION:
                 $action = $appearance === 'link'
@@ -321,7 +348,19 @@ final class CompositionRenderer
                             ? 'background:transparent;color:inherit'
                             : 'background:var(--studio-action-background,#2453bd);color:var(--studio-action-color,#fff);border-color:transparent');
 
-                return $root . '>:is(a,span)[data-studio-part=action]:only-child{display:inline-block;' . $action . '}';
+                $target = $root . '>:is(a,span)[data-studio-part=action]:only-child';
+                $button = ($site !== null && ($site->button ?? null) instanceof \stdClass) ? $site->button : null;
+                $theme = Properties::surfaceDeclarations($button);
+                $align = Properties::enumProperty($button->align ?? null, ['start', 'center', 'end'], '');
+                if ($appearance === 'link') {
+                    $link = Properties::siteColor($site->link ?? null);
+                    $theme = $link === '' ? '' : 'color:' . $link;
+                    $align = '';
+                }
+
+                return $target . '{display:inline-block;' . $action . '}'
+                    . ($theme !== '' ? $target . '{' . $theme . '}' : '')
+                    . ($align !== '' ? $root . ':not([data-studio-align]){text-align:' . $align . '}' : '');
             case BlockTypes::BADGE:
             case BlockTypes::LABEL:
                 $ink = 'var(--studio-badge-' . $toneId . ',' . $hue . ')';
@@ -393,14 +432,21 @@ final class CompositionRenderer
     /**
      * Match only the owning block's semantic text parts.
      *
-     * @param   array<string, string>  $styles  Merged, validated declarations by part.
+     * @param   array<string, array{css: string, decoration: string}>  $styles  Declarations by part.
      * @param   string  $scope  CSS-safe scope generated from the node id.
      * @param   string  $type   The full block type.
+     * @param   string  $headingLevel  Semantic title level.
+     * @param   ?\stdClass  $site  Website defaults.
      * @return  string  Scoped rules in renderer-web display order.
      * @since   0.10.0
      */
-    private static function typographyCss(array $styles, string $scope, string $type): string
-    {
+    private static function typographyCss(
+        array $styles,
+        string $scope,
+        string $type,
+        string $headingLevel,
+        ?\stdClass $site,
+    ): string {
         if ($styles === []) {
             return '';
         }
@@ -425,13 +471,70 @@ final class CompositionRenderer
                 continue;
             }
             $target = '[data-studio-scope=' . $scope . '][data-studio-block][data-studio-node]>' . $selectors[$part];
-            if (str_ends_with($selectors[$part], $content)) {
-                $target .= ',' . $target . ' *:is(p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th)';
+            $rich = str_ends_with($selectors[$part], $content);
+            $css .= $target;
+            if ($rich) {
+                $css .= ',' . $target . ' *:is(p,li,h1,h2,h3,h4,h5,h6,blockquote,td,th)';
             }
-            $css .= $target . '{' . $declarations . '}';
+            $css .= '{' . $declarations['css'] . '}';
+            if ($declarations['decoration'] === '') {
+                continue;
+            }
+            $level = $part === 'body' ? 'body' : $headingLevel;
+            $group = $site->typography->{$level} ?? null;
+            $reset = false;
+            // Embedded rich text headings can inherit their own ornaments.
+            foreach ($rich ? ['body', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'] : [$level] as $name) {
+                $settings = $site->typography->{$name} ?? null;
+                $role = $settings instanceof \stdClass ? ($settings->default ?? null) : null;
+                $default = $role instanceof \stdClass ? ($role->decoration ?? null) : null;
+                if (in_array($default, ['line', 'bullet'], true)) {
+                    $reset = true;
+                    break;
+                }
+            }
+            $text = $rich
+                ? ':is(' . $target . ':not(:has(*)):not(:empty),' . $target . ' :is(p,h1,h2,h3,h4,h5,h6,li:not(:has(p))))'
+                : $target;
+            $css .= self::ornaments($text, $declarations['decoration'], $group, $reset);
         }
 
         return $css;
+    }
+
+    /**
+     * Draw line and bullet ornaments on semantic text only. Reset a host
+     * pseudo-element only when replacing a Studio website ornament.
+     *
+     * @param   string  $target      Renderer-owned text selector.
+     * @param   string  $decoration  Effective decoration.
+     * @param   mixed   $group       Site text style for this level.
+     * @param   bool    $reset       Whether Studio added an inherited ornament.
+     * @return  string  Scoped rules.
+     * @since   0.11.0
+     */
+    private static function ornaments(string $target, string $decoration, mixed $group, bool $reset): string
+    {
+        $group = $group instanceof \stdClass ? $group : null;
+        $color = Properties::siteColor($group->ruleColor ?? null) ?: 'currentColor';
+        $gap = Properties::integerProperty($group->ruleGap ?? null, 0, 100, 12);
+        $length = Properties::integerProperty($group->ruleLength ?? null, 1, 100, 100);
+        $width = Properties::integerProperty($group->ruleWidth ?? null, 1, 16, 2);
+        $base = 'content:"";display:inline-block;vertical-align:middle;background:' . $color;
+        if ($decoration === 'line') {
+            $rule = $base . ';position:relative;inline-size:' . $length . '%;block-size:' . $width . 'px';
+
+            return $target . '{overflow:clip}' . $target . '::before{' . $rule
+                . ';margin-inline:-' . $length . '% 0;inset-inline-end:' . $gap . 'px}'
+                . $target . '::after{' . $rule . ';margin-inline-end:-' . $length . '%;inset-inline-start:' . $gap . 'px}';
+        }
+        if ($decoration === 'bullet') {
+            return $target . '::before{' . $base . ';position:static;inline-size:' . $width
+                . 'px;block-size:' . ($length / 100) . 'em;margin-inline:0 ' . $gap . 'px}'
+                . ($reset ? $target . '::after{content:none}' : '');
+        }
+
+        return $reset ? $target . '::before,' . $target . '::after{content:none}' : '';
     }
 
     /**
@@ -442,10 +545,11 @@ final class CompositionRenderer
      * @param   mixed   $value  Node motion parameters or the empty object.
      * @param   string  $scope  CSS-safe scope generated from the node id.
      * @param   string  $kind   Accepted, non-disabled design animation.
+     * @param   mixed   $site   Optional website motion defaults.
      * @return  string  Scoped keyframes, or no rules for invalid settings.
      * @since   0.10.0
      */
-    private static function motionCss(mixed $value, string $scope, string $kind): string
+    private static function motionCss(mixed $value, string $scope, string $kind, mixed $site): string
     {
         $defaults = ['duration' => 450, 'delay' => 0, 'distance' => 24, 'direction' => 'up', 'easing' => 'ease-out'];
         if (
@@ -455,7 +559,7 @@ final class CompositionRenderer
         ) {
             return '';
         }
-        $motion = (array) $value + $defaults;
+        $motion = (array) $value + ($site instanceof \stdClass ? (array) $site : []) + $defaults;
         $duration = Properties::integerProperty($motion['duration'], 100, 5000, -1);
         $delay = Properties::integerProperty($motion['delay'], 0, 5000, -1);
         $distance = Properties::integerProperty($motion['distance'], 1, 150, -1);
@@ -609,7 +713,12 @@ final class CompositionRenderer
         }
         if ($animation !== null && $animation !== 'none') {
             if ($state->context->visualStyles) {
-                $state->css[] = self::motionCss($node->motion ?? new \stdClass(), $scope, $animation);
+                $state->css[] = self::motionCss(
+                    $node->motion ?? new \stdClass(),
+                    $scope,
+                    $animation,
+                    $state->context->siteStyle->motion ?? null,
+                );
             }
             $state->enhance('motion', $node, $scope, ['animation' => $animation]);
         }

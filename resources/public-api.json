@@ -3334,6 +3334,23 @@
                     ],
                     "return_type": "string"
                 },
+                "siteColor": {
+                    "visibility": "public",
+                    "static": true,
+                    "final": false,
+                    "abstract": false,
+                    "returns_reference": false,
+                    "parameters": [
+                        {
+                            "name": "value",
+                            "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return_type": "string"
+                },
                 "stringProperty": {
                     "visibility": "public",
                     "static": true,
@@ -3395,6 +3412,34 @@
                             "by_reference": false,
                             "variadic": false,
                             "optional": false
+                        }
+                    ],
+                    "return_type": "string"
+                },
+                "surfaceDeclarations": {
+                    "visibility": "public",
+                    "static": true,
+                    "final": false,
+                    "abstract": false,
+                    "returns_reference": false,
+                    "parameters": [
+                        {
+                            "name": "surface",
+                            "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        },
+                        {
+                            "name": "card",
+                            "type": "bool",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true,
+                            "default": {
+                                "kind": "value",
+                                "value": false
+                            }
                         }
                     ],
                     "return_type": "string"
@@ -3463,6 +3508,12 @@
                     "static": false,
                     "readonly": true,
                     "type": "array"
+                },
+                "siteStyle": {
+                    "visibility": "public",
+                    "static": false,
+                    "readonly": true,
+                    "type": "?stdClass"
                 },
                 "visualStyles": {
                     "visibility": "public",
@@ -3554,6 +3605,17 @@
                             "default": {
                                 "kind": "value",
                                 "value": true
+                            }
+                        },
+                        {
+                            "name": "siteStyle",
+                            "type": "?stdClass",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": true,
+                            "default": {
+                                "kind": "value",
+                                "value": null
                             }
                         }
                     ],
@@ -3701,7 +3763,34 @@
             "readonly": false,
             "parent": null,
             "interfaces": [],
-            "constants": [],
+            "constants": {
+                "FONT_STACKS": {
+                    "visibility": "public",
+                    "final": false,
+                    "type": null,
+                    "value": {
+                        "system": "system-ui,sans-serif",
+                        "sans": "Arial,Helvetica,sans-serif",
+                        "serif": "Georgia,serif",
+                        "classic": "\"Times New Roman\",Times,serif",
+                        "mono": "ui-monospace,monospace",
+                        "inter": "Inter,sans-serif",
+                        "urbanist": "Urbanist,sans-serif",
+                        "roboto": "Roboto,sans-serif",
+                        "lato": "Lato,sans-serif",
+                        "montserrat": "Montserrat,sans-serif",
+                        "opensans": "\"Open Sans\",sans-serif",
+                        "poppins": "Poppins,sans-serif",
+                        "raleway": "Raleway,sans-serif",
+                        "merriweather": "Merriweather,serif",
+                        "nunito": "Nunito,sans-serif",
+                        "verdana": "Verdana,sans-serif",
+                        "trebuchet": "\"Trebuchet MS\",sans-serif",
+                        "tahoma": "Tahoma,sans-serif",
+                        "garamond": "Garamond,serif"
+                    }
+                }
+            },
             "properties": {
                 "blockCoordinates": {
                     "visibility": "public",
@@ -4035,6 +4124,30 @@
                         {
                             "name": "local",
                             "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        }
+                    ],
+                    "return_type": "array"
+                },
+                "textStylesFor": {
+                    "visibility": "public",
+                    "static": false,
+                    "final": false,
+                    "abstract": false,
+                    "returns_reference": false,
+                    "parameters": [
+                        {
+                            "name": "local",
+                            "type": "mixed",
+                            "by_reference": false,
+                            "variadic": false,
+                            "optional": false
+                        },
+                        {
+                            "name": "headingLevel",
+                            "type": "string",
                             "by_reference": false,
                             "variadic": false,
                             "optional": false
@@ -5515,7 +5628,8 @@
                         "host-error",
                         "host-request",
                         "host-result",
-                        "preview-message"
+                        "preview-message",
+                        "theme"
                     ]
                 }
             },

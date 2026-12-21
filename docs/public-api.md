@@ -353,16 +353,18 @@ Class; source: src/Render/Properties.php.
 - integerProperty(mixed $value, int $minimum, int $maximum, int $fallback): int
 - property(stdClass $node, string $name): mixed
 - responsiveStyles(stdClass $node, callable $generate): string
+- siteColor(mixed $value): string
 - stringProperty(mixed $value, string $fallback): string
 - stringValue(mixed $value): string
 - stringValueOr(mixed $value, string $fallback): string
+- surfaceDeclarations(mixed $surface, bool $card (optional)): string
 - toneProperty(mixed $value): string
 
 ## Kumwe\Producer\Render\RenderContext
 
 Class; source: src/Render/RenderContext.php.
 
-- __construct(bool $allowBlobMedia (optional), ?callable $resolveBinding (optional), ?callable $resolveMedia (optional), array $scopedStyles (optional), ?array $previewMarkerMap (optional), Kumwe\Producer\Render\RenderPolicy $policy (optional), bool $visualStyles (optional)): no declared return type
+- __construct(bool $allowBlobMedia (optional), ?callable $resolveBinding (optional), ?callable $resolveMedia (optional), array $scopedStyles (optional), ?array $previewMarkerMap (optional), Kumwe\Producer\Render\RenderPolicy $policy (optional), bool $visualStyles (optional), ?stdClass $siteStyle (optional)): no declared return type
 - previewMarkerFor(string $nodeId): ?string
 - Property $allowBlobMedia: bool.
 - Property $policy: Kumwe\Producer\Render\RenderPolicy.
@@ -370,6 +372,7 @@ Class; source: src/Render/RenderContext.php.
 - Property $resolveBinding: ?Closure.
 - Property $resolveMedia: ?Closure.
 - Property $scopedStyles: array.
+- Property $siteStyle: ?stdClass.
 - Property $visualStyles: bool.
 
 ## Kumwe\Producer\Render\RenderException
@@ -416,11 +419,13 @@ Class; source: src/Render/RenderState.php.
 - resolvedMedia(mixed $value): ?Kumwe\Producer\Render\ResolvedMedia
 - slotNodes(stdClass $node, string $slot): array
 - textDeclarationsFor(mixed $local): array
+- textStylesFor(mixed $local, string $headingLevel): array
 - Property $blockCoordinates: array.
 - Property $context: Kumwe\Producer\Render\RenderContext.
 - Property $css: array.
 - Property $enhancements: array.
 - Property $previewMarkers: array.
+- Constant FONT_STACKS: untyped.
 
 ## Kumwe\Producer\Render\ResolvedMedia
 

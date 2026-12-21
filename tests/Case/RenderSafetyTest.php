@@ -335,6 +335,164 @@ final class RenderSafetyTest extends TestCase
         $this->assertStringExcludes('#aA00Bb', $renderer->render([$node], $context)->css, 'Only exact six-digit colours pass.');
     }
 
+    public function testAdditionalStudioFontsPreserveOtherLocalDeclarations(): void
+    {
+        $node = self::node('heading', 'studio.core/heading', [], [], ['text' => 'News']);
+        $renderer = new CompositionRenderer();
+        foreach (
+            [
+            'inter' => 'Inter,sans-serif',
+            'urbanist' => 'Urbanist,sans-serif',
+            'roboto' => 'Roboto,sans-serif',
+            'lato' => 'Lato,sans-serif',
+            'montserrat' => 'Montserrat,sans-serif',
+            'opensans' => '"Open Sans",sans-serif',
+            'poppins' => 'Poppins,sans-serif',
+            'raleway' => 'Raleway,sans-serif',
+            'merriweather' => 'Merriweather,serif',
+            'nunito' => 'Nunito,sans-serif',
+            'verdana' => 'Verdana,sans-serif',
+            'trebuchet' => '"Trebuchet MS",sans-serif',
+            'tahoma' => 'Tahoma,sans-serif',
+            'garamond' => 'Garamond,serif',
+            ] as $font => $stack
+        ) {
+            $node->typography = (object) ['heading' => (object) ['font' => $font, 'weight' => 'bold']];
+            $this->assertStringContains(
+                'font-family:' . $stack . ';font-weight:700',
+                $renderer->render([$node])->css,
+                $font . ' must render the same bounded font stack as Studio.'
+            );
+        }
+    }
+
+    public function testSiteRolesFollowEachHeadingLevelAndResetOnlyStudioOrnaments(): void
+    {
+        $site = (object) ['typography' => (object) [
+            'h1' => (object) [
+                'default' => (object) ['font' => 'opensans', 'decoration' => 'bullet'],
+                'secondary' => (object) ['color' => '#292A2B'],
+                'tertiary' => (object) ['decoration' => 'line'],
+                'ruleColor' => '#DECAFE', 'ruleWidth' => 5, 'ruleGap' => 7, 'ruleLength' => 45,
+            ],
+            'h2' => (object) ['default' => (object) ['color' => '#119977', 'font' => 'garamond']],
+            'h3' => (object) ['secondary' => (object) ['font' => 'lato']],
+            'body' => (object) ['default' => (object) ['font' => 'trebuchet', 'color' => '#a0b0c0']],
+        ]];
+        $heading = self::node('hero', 'studio.core/heading', ['level' => 1]);
+        $heading->typography = (object) ['heading' => (object) ['decoration' => 'tertiary']];
+        $card = self::node('card', 'studio.core/card');
+        $doc = (object) [
+            'roots' => [$heading, self::node('text', 'studio.core/heading'), $card],
+            'typography' => (object) [
+                'heading' => (object) ['color' => 'secondary', 'font' => 'secondary', 'weight' => 'medium'],
+                'body' => (object) ['font' => 'default', 'color' => 'default', 'decoration' => 'underline'],
+            ],
+        ];
+        $renderer = new CompositionRenderer();
+        $context = new RenderContext(siteStyle: $site);
+        $css = $renderer->renderDocument($doc, $context)->css;
+        $this->assertStringContains(
+            'color:#292A2B;font-family:"Open Sans",sans-serif;font-weight:500;text-decoration:none',
+            $css,
+            'Resolve per property against the heading role, falling back to default for a missing font.'
+        );
+        $this->assertStringContains('background:#DECAFE;position:relative;inline-size:45%;block-size:5px', $css, 'Apply rule settings.');
+        $this->assertStringContains('margin-inline:-45% 0;inset-inline-end:7px', $css, 'The leading line preserves alignment.');
+        $this->assertStringContains('margin-inline-end:-45%;inset-inline-start:7px', $css, 'The trailing line preserves alignment.');
+        $this->assertStringContains('color:#119977;font-family:Garamond,serif', $css, 'Unspecified headings use h2.');
+        $this->assertStringContains('font-family:Lato,sans-serif;font-weight:500', $css, 'Card titles use h3.');
+        $this->assertStringContains('color:#a0b0c0;font-family:"Trebuchet MS",sans-serif;text-decoration:underline', $css, 'Body resolves independently.');
+        $this->assertStringContains('li:not(:has(p))))::after{content:none}', $css, 'Rich text replaces inherited title ornaments.');
+
+        $heading->typography->heading->decoration = 'default';
+        $bullet = $renderer->render([$heading], $context)->css;
+        $this->assertStringContains('position:static;inline-size:5px;block-size:0.45em;margin-inline:0 7px', $bullet, 'Bullet matches Studio.');
+        $this->assertStringContains('[data-studio-part=heading]::after{content:none}', $bullet, 'Bullet replaces previous trailing rule.');
+        $heading->typography->heading->decoration = 'none';
+        $plain = $renderer->render([$heading])->css;
+        $this->assertStringExcludes('::after{content:none}', $plain, 'Never reset unrelated host pseudo-elements.');
+        $this->assertStringContains('font-weight:500', $renderer->renderDocument($doc)->css, 'Missing roles preserve literal choices.');
+        $this->assertStringExcludes('#119977', $renderer->renderDocument($doc)->css, 'Site settings cannot leak between renders.');
+    }
+
+    public function testWebsiteSurfacesSpacingAndMotionHonorBlockOverrides(): void
+    {
+        $site = (object) [
+            'spacing' => 23,
+            'link' => '#110099',
+            'button' => (object) [
+                'background' => '#c9e28a', 'color' => '#080808', 'padding' => 14, 'align' => 'center',
+                'radius' => 2, 'borderWidth' => 0, 'shadow' => 'strong', 'transform' => 'uppercase', 'letterSpacing' => 1.25,
+            ],
+            'card' => (object) [
+                'padding' => 0, 'align' => 'end', 'color' => '#555555', 'borderColor' => '#00cc00', 'borderStyle' => 'dotted',
+            ],
+            'motion' => (object) ['duration' => 410, 'delay' => 150, 'direction' => 'left', 'distance' => 33],
+        ];
+        $action = self::node('cta', 'studio.core/call-to-action', ['appearance' => 'link']);
+        $action->responsive = (object) ['appearance' => (object) ['medium' => 'secondary']];
+        $card = self::node('card', 'studio.core/card', ['appearance' => 'elevated'], [$action]);
+        $section = self::node('page', 'studio.core/section', ['design' => (object) ['animation' => 'slide']], [$card]);
+        $section->motion = (object) ['delay' => 0];
+        $renderer = new CompositionRenderer();
+        $context = new RenderContext(siteStyle: $site);
+        $css = $renderer->render([$section], $context)->css;
+        $this->assertStringContains('[data-studio-layout]{display:grid;gap:23px}', $css, 'Website spacing applies.');
+        $this->assertStringContains(':not([data-studio-padding]){padding:0px}', $css, 'Explicit zero survives.');
+        $this->assertStringContains(':not([data-studio-align]){text-align:end}', $css, 'Card alignment respects local design.');
+        $this->assertStringContains('color:#555555;border:1px dotted #00cc00', $css, 'Partial border defaults are deterministic.');
+        $this->assertStringContains(':where(p,li,th,td,blockquote){color:#555555}', $css, 'Card text includes descendants.');
+        $this->assertStringContains('[data-studio-part=action]:only-child{color:#110099}', $css, 'Link appearance uses the link palette.');
+        $this->assertStringContains(
+            'color:#080808;background:#c9e28a;padding:14px;border-radius:2px;border:0px solid currentColor;'
+                . 'box-shadow:0 10px 32px #0005;text-align:center;text-transform:uppercase;letter-spacing:1.25px',
+            $css,
+            'The responsive button receives its own surface.'
+        );
+        $this->assertSame(1, substr_count($css, 'background:#c9e28a'), 'Button styles never apply to link appearances.');
+        $this->assertStringContains('transform:translateX(33px)', $css, 'Inherit the configured motion direction and distance.');
+        $this->assertStringContains('410ms ease-out 0ms backwards', $css, 'Only local timing replaces the corresponding default.');
+        $section->properties->spacing = 'compact';
+        $this->assertStringExcludes('gap:23px', $renderer->render([$section], $context)->css, 'Local spacing wins.');
+        $minimal = $renderer->render([$section], new RenderContext(visualStyles: false, siteStyle: $site))->css;
+        $this->assertStringExcludes('background:#c9e28a', $minimal, 'Disabling visual styles suppresses the website profile.');
+    }
+
+    public function testWebsiteInputsCannotInjectCssOrMaskValidChoices(): void
+    {
+        $bad = 'red;}</style><script>inject</script>';
+        $surface = (object) array_fill_keys([
+            'color', 'background', 'padding', 'radius', 'borderStyle', 'borderWidth', 'borderColor',
+            'align', 'transform', 'letterSpacing', 'shadow',
+        ], $bad);
+        $site = (object) [
+            'button' => $surface, 'card' => $surface, 'link' => $bad, 'spacing' => $bad,
+            'motion' => (object) ['easing' => $bad],
+            'typography' => (object) ['h2' => (object) [
+                'default' => (object) ['color' => $bad, 'font' => $bad, 'decoration' => $bad],
+                'ruleWidth' => $bad, 'ruleColor' => $bad, 'ruleLength' => 101, 'ruleGap' => -1,
+            ]],
+        ];
+        $node = self::node('bad', 'studio.core/heading', ['design' => (object) ['animation' => 'scale']]);
+        $node->typography = (object) ['heading' => (object) [
+            'font' => 'default', 'color' => 'secondary', 'weight' => 'bold', 'decoration' => 'line',
+        ]];
+        $renderer = new CompositionRenderer();
+        $context = new RenderContext(siteStyle: $site);
+        $css = $renderer->render([
+            $node, self::node('card', 'studio.core/card'), self::node('cta', 'studio.core/call-to-action'),
+            self::node('link', 'studio.core/call-to-action', ['appearance' => 'link']),
+        ], $context)->css;
+        $this->assertStringExcludes('inject', $css, 'Website data cannot escape into CSS.');
+        $this->assertStringContains('font-weight:700;text-decoration:none', $css, 'Malformed site roles cannot mask valid settings.');
+        $this->assertStringContains('background:currentColor;position:relative;inline-size:100%;block-size:2px', $css, 'Safe rule fallback.');
+        $node->typography->heading->decoration = 'tertiary';
+        $this->assertStringExcludes('inject', $renderer->render([$node], $context)->css, 'Site decorations require a trusted value.');
+        $node->typography->heading->color = 'secondary;}</style>';
+        $this->assertStringExcludes('[data-studio-part=heading]{font-weight:700', $renderer->render([$node], $context)->css, 'Match exact role names.');
+    }
+
     public function testPageTypographyCascadesPerPropertyWithoutChangingBindingsOrNodes(): void
     {
         $action = self::node('cta', 'studio.core/call-to-action', ['appearance' => 'link']);

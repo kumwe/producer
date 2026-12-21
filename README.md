@@ -18,9 +18,9 @@ reality on a PHP host:
   no-JavaScript fallbacks for the complete Studio block catalog.
 - **Stylesheets** — generates the static CSS a design's tokens and layout vocabulary imply; nothing
   is computed per request and nothing is inlined.
-- **Contract proof** — vendors Studio `0.1.0-beta.22` at source commit
-  `4b5ccbf77c1a7f959f23fb9c08d36ece5a61b5aa`, digest-verifies all 55 protocol schemas and all
-  319 testkit corpus members, and replays the published conformance vectors, so what this library
+- **Contract proof** — vendors Studio `0.1.0-beta.25` at source commit
+  `58b11870ed5ba4964efd5684d1475af150cede29`, digest-verifies all 55 protocol schemas and all
+  320 testkit corpus members, and replays the published conformance vectors, so what this library
   claims is what it proves.
 
 Producer deliberately contains **no authority, no storage, no Node.js, and no render-time code
@@ -60,7 +60,7 @@ nothing else.
 ## Exact document admission
 
 Hosts and extension tooling can validate decoded Studio documents through the one sealed,
-release-pinned authority. The registry accepts the thirteen published runtime document kinds,
+release-pinned authority. The registry accepts the fourteen published runtime document kinds,
 validates the seven contextual authoring, session-configuration, deployment and host-capabilities
 documents through their pinned root or named definitions, and loads only Producer's
 digest-verified Composer resources; callers cannot inject schemas, roots,
@@ -94,8 +94,8 @@ shape (`stdClass` objects and list arrays) and the interoperable ECMAScript safe
 ## Status
 
 Producer is aligned to the provenance-backed eight-package Studio
-`0.1.0-beta.22` npm publication at commit
-`4b5ccbf77c1a7f959f23fb9c08d36ece5a61b5aa`. It vendors 55 schemas and 319 corpus files, reproduces
+`0.1.0-beta.25` npm publication at commit
+`58b11870ed5ba4964efd5684d1475af150cede29`. It vendors 55 schemas and 320 corpus files, reproduces
 the released thirty-one-operation wire across ten operational ports (including the seven authoring
 operations), and claims zero Studio conformance profiles. Canonical JSON, exact document-schema
 admission, host-atomic mutation and protected replay, rendering, rich text, and stylesheets are
@@ -118,7 +118,7 @@ precise boundary.
 ## Installation
 
 ```sh
-composer require kumwe/producer:0.10.0
+composer require kumwe/producer:0.11.0
 ```
 
 PHP 8.1 or newer with `ext-json` and `ext-mbstring`. No runtime Composer dependencies.
