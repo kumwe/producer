@@ -1,13 +1,13 @@
 {
   "assets": [
     {
-      "bytes": 1103127,
-      "contentHash": "158a4724d8ad9c7b2fa1b8c294239d368095f812a80f0b9fc87be55fefce50da",
-      "integrity": "sha256-FYpHJNitnHsvobjClCOdNoCV+BKoDwufyHvlX+/OUNo=",
+      "bytes": 1103853,
+      "contentHash": "3536254dc2c3319e8467d50580e7e126b625605c1c10fbfe9073fbd8148c5a2b",
+      "integrity": "sha256-NTYlTcLDMZ6EZ9UFgOfhJrYlYFwcEPv+kHP72BSMWis=",
       "budgetBytes": 1114112,
       "mediaType": "text/javascript",
       "minified": true,
-      "path": "assets/studio-browser-158a4724d8ad9c7b.min.js",
+      "path": "assets/studio-browser-3536254dc2c3319e.min.js",
       "role": "browser-module"
     },
     {
@@ -21,8 +21,8 @@
       "role": "enhancement-runtime"
     },
     {
-      "bytes": 28451,
-      "integrity": "sha256-SLOFforFXDCHxBqiDK/y4amvHZYx0zVOdHCY95Mcw8o=",
+      "bytes": 28999,
+      "integrity": "sha256-/HCTHVa+SBtpITeSh+IVp94AZXfPM9UJ+q9eSxq/eII=",
       "mediaType": "text/markdown",
       "path": "docs/contracts/studio-deployment.md",
       "role": "documentation"
@@ -421,7 +421,7 @@
     },
     {
       "bytes": 1139,
-      "integrity": "sha256-ZuNxJ8d8hIq6Z4rQteu/WC1kJX2Oywk2y4IIaTjmtvE=",
+      "integrity": "sha256-h5GkGLPGUQpzI2NM/kXgINzPNaayg1SB/wq2cOmCxdo=",
       "mediaType": "application/json",
       "path": "studio-release.json",
       "role": "release-record"
@@ -558,7 +558,7 @@
   },
   "kind": "studio-browser-assets",
   "module": {
-    "entryPoint": "assets/studio-browser-158a4724d8ad9c7b.min.js",
+    "entryPoint": "assets/studio-browser-3536254dc2c3319e.min.js",
     "exports": [
       "mountStudio",
       "mountStudioFromConfigElement",
@@ -605,7 +605,7 @@
   },
   "release": {
     "corpusManifestDigest": "sha256-oNa8OorKTjQXgIhhLzox/YrJrBvDIuic1PTOUo9iMos=",
-    "version": "0.1.0-beta.25"
+    "version": "0.1.0-beta.26"
   },
   "schemaVersion": 1
 }
