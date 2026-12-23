@@ -3,6 +3,14 @@
 Delivered, repository-verified behaviour. Current development priorities are in
 [docs/roadmap.md](docs/roadmap.md).
 
+## 0.12.0 — 2026-12-23
+
+- Adopt Studio `0.1.0-beta.26` from `8e026d409a26729f68bea6069a26048c4f374818`.
+  Refresh all eight npm records, browser assets, archive and detached checksum.
+- Hosts can bind a draft preview to their own page renderer through the Studio browser
+  runtime. Deploy the updated browser module and its integrity value together.
+  See the [host guide](docs/host-guide.md#previewing-unsaved-content).
+
 ## 0.11.0 — 2026-12-21
 
 - Adopt Studio `0.1.0-beta.25` from `58b11870ed5ba4964efd5684d1475af150cede29`.

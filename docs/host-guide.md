@@ -275,7 +275,7 @@ The animation kind remains in `properties.design.animation`. Optional `motion` s
 distance (1–150 px), duration (100–5000 ms), delay (0–5000 ms) and easing. Scroll-driven
 parallax uses direction and distance. All effects respect reduced motion.
 
-The Studio `0.1.0-beta.25` schemas admit bounded `typography` and `motion` values.
+The Studio `0.1.0-beta.26` schemas admit bounded `typography` and `motion` values.
 Keep validating incoming documents against the pinned schema. Before enabling these controls
 in a hosted session, update authoring assets and verify that the host can round-trip each
 field through save, reload, preview and publication.
@@ -447,7 +447,7 @@ $locator = StudioBrowserAssetLocator::npmPackages('https://cdn.jsdelivr.net/npm'
 
 $module = $locator->locate('browser-module');
 echo $module->scriptElement();
-// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.25/dist/browser/assets/studio-browser-….min.js"
+// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.26/dist/browser/assets/studio-browser-….min.js"
 //         integrity="sha256-…" crossorigin="anonymous"></script>
 ```
 
@@ -471,22 +471,22 @@ host fields. Keep `acceptedChildTypes` limited to host types and the four layout
 Studio catalog supplies its own production types, and each available block still needs a
 session lock. Leave both content and presentation options disabled to preserve the original
 layout revisions.
-See [Studio ADR 0045](https://github.com/kumwe/studio/blob/58b11870ed5ba4964efd5684d1475af150cede29/docs/decisions/0045-mixed-layout-content.md).
+See [Studio ADR 0045](https://github.com/kumwe/studio/blob/8e026d409a26729f68bea6069a26048c4f374818/docs/decisions/0045-mixed-layout-content.md).
 
 Set `coreLayout.includeProductionPresentation` to `true` to use Studio's design controls and
 animations on the layout blocks themselves. The option is independent of child admission.
 With production content enabled, call `createCoreProductionPatterns(coreLayout)` and request
 the exact returned starter versions as contribution dependencies. Studio registers these
 built-ins upon mounting. Keep duplicate pattern payloads out of the deployment document.
-See [Studio ADR 0046](https://github.com/kumwe/studio/blob/58b11870ed5ba4964efd5684d1475af150cede29/docs/decisions/0046-hosted-layout-presentation.md).
+See [Studio ADR 0046](https://github.com/kumwe/studio/blob/8e026d409a26729f68bea6069a26048c4f374818/docs/decisions/0046-hosted-layout-presentation.md).
 
-At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.25`
+At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.26`
 with those exact options, including the ordered renderer requirements. Store the resulting
 definitions in the host catalog and lock their revisions in the session. Regenerate them
 and migrate stored locks when the options change. Production `layout-*-r1` locks cannot
 identify host-extended layouts. Before migrating, check for unsupported `design` properties
 and incompatible production pattern locks as described in
-[Studio ADR 0038](https://github.com/kumwe/studio/blob/58b11870ed5ba4964efd5684d1475af150cede29/docs/decisions/0038-host-extended-core-layout-revision.md).
+[Studio ADR 0038](https://github.com/kumwe/studio/blob/8e026d409a26729f68bea6069a26048c4f374818/docs/decisions/0038-host-extended-core-layout-revision.md).
 
 ### Emitting the deployment pair
 
@@ -530,6 +530,17 @@ is the published-page baseline. Neither admits a wildcard, a scheme-wide source 
 Before a same-origin authoring request is parsed, `SameOriginFetchMetadataPolicy` admits only the
 browser's same-origin `fetch()` tuple; your session and CSRF verification still run after it, and
 every operation is still authorized by your adapter.
+
+### Previewing unsaved content
+
+To render the current draft in the site's template, advertise `preview.render` and
+`preview.cancel` on the preview port, enable `session.preview.enabled` and supply
+`createPreviewBinding(element, port)` when mounting the hosted runtime. The binding
+provides a preview client and a `stage` function for the complete unsaved draft.
+Keep authorization, draft lifetime, template selection and rendering under host
+control. Previewing a change must leave saved content and publication state intact.
+Hosts without a preview binding can keep local rendering enabled by leaving the
+preview session disabled.
 
 ## The pin
 

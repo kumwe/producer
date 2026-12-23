@@ -26,11 +26,11 @@ GitHub release assets. A blocked pin stays under `## Unreleased`.
 `php tools/verify-release-ready.php` remains a package-specific release gate.
 Release notes identify the exact Studio pin implemented by the tagged package.
 
-The current Studio `0.1.0-beta.25` integration at source commit
-`58b11870ed5ba4964efd5684d1475af150cede29` is release-ready. Its eight npm packages, 55 schemas,
+The current Studio `0.1.0-beta.26` integration at source commit
+`8e026d409a26729f68bea6069a26048c4f374818` is release-ready. Its eight npm packages, 55 schemas,
 320 corpus members, browser module, and enhancement runtime are provenance- or manifest-verified,
 and it claims zero conformance profiles. Its deterministic 74-member browser archive and detached
-checksum are published by the governed GitHub prerelease `studio-v0.1.0-beta.25`, and the pin was
+checksum are published by the governed GitHub prerelease `studio-v0.1.0-beta.26`, and the pin was
 regenerated from those public downloads.
 
 The deterministic re-pin command requires all evidence-bearing inputs explicitly; it never fetches
