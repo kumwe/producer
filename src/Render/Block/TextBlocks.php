@@ -79,8 +79,7 @@ final class TextBlocks implements BlockRenderer
      *
      * @param   \stdClass    $node   The block node; its type must be one the
      *                               renderer lists, or the match refuses it.
-     * @param   string       $scope  The node's unique scope token (unused by
-     *                               this family, which generates no CSS).
+     * @param   string       $scope  The node's scope token for code line numbers.
      * @param   RenderState  $state  Engine services and per-render accumulators.
      *
      * @return  string  The node's inner semantic HTML, every dynamic value
@@ -96,7 +95,7 @@ final class TextBlocks implements BlockRenderer
         return match ($node->type) {
             BlockTypes::HEADING => $this->heading($node, $state),
             BlockTypes::RICH_TEXT => $this->richText($node, $state),
-            BlockTypes::CODE => $this->source($node, 'code', $state),
+            BlockTypes::CODE => $this->source($node, $scope, $state),
             BlockTypes::CALLOUT => $this->callout($node, $state),
             BlockTypes::BADGE => $this->badge($node, $state),
             BlockTypes::LABEL => $this->label($node, $state),
@@ -158,28 +157,58 @@ final class TextBlocks implements BlockRenderer
     }
 
     /**
+     * Viewports share one code fragment. Only wrap lines when a viewport needs numbers.
+     *
+     * @param   \stdClass  $node  A code block.
+     * @return  bool  Whether to emit escaped line spans and the associated styles.
+     * @since   0.13.0
+     */
+    private static function hasNumberedLines(\stdClass $node): bool
+    {
+        $base = Properties::property($node, 'show-line-numbers');
+        $responsive = $node->responsive ?? null;
+        $overrides = $responsive instanceof \stdClass ? ($responsive->{'show-line-numbers'} ?? null) : null;
+        if (!$overrides instanceof \stdClass) {
+            return $base === true;
+        }
+        foreach (['compact', 'medium', 'expanded'] as $view) {
+            if (($overrides->{$view} ?? $base) === true) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Renders a source-code block to `pre > code` with the source escaped and
      * the language named in an escaped `data-language` attribute.
      *
      * The source is highlighted by nothing and executed by nothing: it is
      * plain escaped text. A non-string language property falls back to the
-     * caller's default.
+     * default code label.
      *
      * @param   \stdClass    $node      The code node.
-     * @param   string       $language  The fallback language identifier when
-     *                                  the node's `language` property is not
-     *                                  a string.
+     * @param   string       $scope     The code block's CSS scope.
      * @param   RenderState  $state     Resolves the source binding.
      *
      * @return  string  The `pre > code` markup.
      *
      * @since   0.1.0
      */
-    private function source(\stdClass $node, string $language, RenderState $state): string
+    private function source(\stdClass $node, string $scope, RenderState $state): string
     {
         $value = Properties::stringValue($state->bindingValue($node, 'source'));
-        $selected = Properties::stringProperty(Properties::property($node, 'language'), $language);
-        if ($state->context->visualStyles && Properties::property($node, 'show-line-numbers') === true) {
+        $selected = Properties::stringProperty(Properties::property($node, 'language'), 'code');
+        if ($state->context->visualStyles && self::hasNumberedLines($node)) {
+            $selector = '[data-studio-scope=' . $scope . '][data-studio-block][data-studio-node]>pre>code>span:before';
+            $state->css[] = Properties::responsiveStyles(
+                $node,
+                static fn (callable $read): string => $read('show-line-numbers') === true
+                    ? $selector . '{content:attr(data-studio-line);display:inline-block;min-width:3ch;'
+                        . 'margin-inline-end:1em;text-align:end;opacity:.65;user-select:none}'
+                    : $selector . '{content:none}',
+            );
             $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $value));
             foreach ($lines as $index => $line) {
                 $lines[$index] = '<span data-studio-line="' . ($index + 1) . '">' . SafeMarkup::escapeHtml($line) . '</span>';

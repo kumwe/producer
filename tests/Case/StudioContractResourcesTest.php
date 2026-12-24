@@ -22,23 +22,23 @@ final class StudioContractResourcesTest extends TestCase
         $release = StudioContractResources::releaseRecord();
         $this->assertSame($release, StudioContractResources::releaseRecord(), 'Release parsing must be shared.');
         $this->assertSame('0.1-draft', $release->contractVersion(), 'The release-record version must match.');
-        $this->assertSame('0.1.0-beta.26', $release->release(), 'The coordinated release must match.');
+        $this->assertSame('0.1.0-beta.27', $release->release(), 'The coordinated release must match.');
         $this->assertSame('0.1.0-draft.2', $release->protocolVersion(), 'The protocol version must match.');
         $this->assertSame(
-            'sha256-oNa8OorKTjQXgIhhLzox/YrJrBvDIuic1PTOUo9iMos=',
+            'sha256-sZHAOxIto1FngsIrYFBbyNqWJ/Kik2AZKYSEjkKv4ms=',
             $release->corpusManifestDigest(),
             'The corpus-manifest SRI must match the coordinated release.'
         );
         $this->assertSame([], $release->claimedProfiles(), 'Beta must not invent conformance-profile claims.');
         $this->assertSame(8, count($release->packages()), 'Every coordinated package must remain pinned.');
         $this->assertSame(
-            '8e026d409a26729f68bea6069a26048c4f374818',
+            'bf5be4743bd05c705eb3a7b9deade7f15b63f682',
             $release->sourceCommit(),
             'The npm-provenance-authenticated source commit must remain exact.'
         );
         $this->assertSame(8, count($release->packageIntegrities()), 'Every npm package must retain its integrity.');
         $this->assertSame(
-            '8791a418b3c6510a7323634cfe45e020dccf35a6b2835481ff0ab670e982c5da',
+            '294ca806a57f2c657cd47006b5baf7f01d570876b25da84c1c9e1f935dcc6c33',
             $release->recordSha256(),
             'The exact release-record bytes must stay pinned.'
         );
@@ -63,7 +63,7 @@ final class StudioContractResourcesTest extends TestCase
         $locators = $release->browserArtifacts();
         $this->assertSame('studio-assets.json', $locators->manifestName(), 'The manifest locator must be exact.');
         $this->assertSame(
-            'studio-browser-0.1.0-beta.26',
+            'studio-browser-0.1.0-beta.27',
             $locators->authoringArchiveStem(),
             'The published archive must retain its release-derived identity.'
         );
@@ -75,7 +75,7 @@ final class StudioContractResourcesTest extends TestCase
 
         $manifest = StudioContractResources::browserManifestBytes();
         $this->assertSame(
-            '9d95b8471acd1257765a8032a05fabd2c4649237b121cf697d7b838518251d9e',
+            'f1d13378baf3a2e3b6095135e67a90226ac88235e4c81dc622ca838d923dc588',
             hash('sha256', $manifest),
             'The public browser manifest bytes must match their package proof.'
         );
@@ -145,7 +145,7 @@ final class StudioContractResourcesTest extends TestCase
             'The redistributed notice/license byte envelope must remain exact.'
         );
         $browser = StudioContractResources::browserAsset('browser-module');
-        $this->assertSame(1103853, $browser->bytes(), 'The Studio authoring module byte count must be exact.');
+        $this->assertSame(1131831, $browser->bytes(), 'The Studio authoring module byte count must be exact.');
         $this->assertSame(
             $browser->contentHash(),
             hash('sha256', StudioContractResources::browserAssetBytes('browser-module')),
@@ -158,7 +158,7 @@ final class StudioContractResourcesTest extends TestCase
             'The enhancement asset must retain its npm package authority.'
         );
         $this->assertSame(
-            'sha256-L025RiYeyVhxfx2cwdV49eYFW/VFDaqVownZxglX0p4=',
+            'sha256-SKP4ZVeNzERok1N3GCxqjzqKEEkO7wjb8k4Zowo7ha0=',
             $enhancement->integrity(),
             'The enhancement asset must retain its exact SRI.'
         );

@@ -296,18 +296,22 @@ final class CompositionRenderer
                 if ($type === BlockTypes::SECTION && ($has('alignment') || $has('spacing') || $spacing >= 0)) {
                     $parts[] = 'display:grid';
                 }
-                if ($has('spacing')) {
+                if ($read('spacing') === null && $spacing >= 0) {
+                    $parts[] = 'gap:' . $spacing . 'px';
+                } elseif ($has('spacing')) {
                     $parts[] = 'gap:' . match ($read('spacing')) {
                         'none' => '0',
                         'compact' => '.5rem',
                         'spacious' => '2rem',
                         default => '1rem',
                     };
-                } elseif ($spacing >= 0) {
-                    $parts[] = 'gap:' . $spacing . 'px';
                 }
                 if ($has('alignment')) {
-                    $parts[] = 'align-items:' . Properties::enumProperty($read('alignment'), ['start', 'center', 'end'], 'stretch');
+                    $align = Properties::enumProperty($read('alignment'), ['start', 'center', 'end'], 'stretch');
+                    $parts[] = 'align-items:' . $align;
+                    if ($type === BlockTypes::SECTION) {
+                        $parts[] = 'justify-items:' . $align;
+                    }
                 }
                 if ($type === BlockTypes::STACK && $has('direction')) {
                     $parts[] = 'flex-direction:' . ($read('direction') === 'inline' ? 'row' : 'column');
@@ -419,11 +423,6 @@ final class CompositionRenderer
                 $mode = $read('display-mode') === false ? 'display:inline;text-align:start' : 'display:block;text-align:center';
 
                 return $root . '>[data-studio-math-source]{' . $mode . '}';
-            case BlockTypes::CODE:
-                return $read('show-line-numbers') === true
-                    ? $root . '>pre>code>span:before{content:attr(data-studio-line);display:inline-block;min-width:3ch;'
-                        . 'margin-inline-end:1em;text-align:end;opacity:.65;user-select:none}'
-                    : '';
             default:
                 return '';
         }
@@ -538,6 +537,171 @@ final class CompositionRenderer
     }
 
     /**
+     * Emit only typed values. The motion runtime never consumes authored CSS
+     * or expressions, including when rendering a partially edited draft.
+     *
+     * @param   mixed  $value  Per-block settings.
+     * @param   mixed  $site   Default website motion.
+     * @return  string  Bounded motion JSON before HTML attribute escaping.
+     * @throws  RenderException  For an invalid or ambiguous scroll effect.
+     * @since   0.13.0
+     */
+    private static function scrollSettings(mixed $value, mixed $site): string
+    {
+        $local = self::motionParameters($value);
+        $defaults = self::motionParameters($site ?? new \stdClass());
+        $json = json_encode((object) array_replace($defaults, $local));
+        if ($json === false) {
+            throw new RenderException('Cannot encode scroll settings.');
+        }
+
+        return $json;
+    }
+
+    /**
+     * @param   mixed  $data  A motion record.
+     * @return  array<string, mixed>  Canonically ordered parameters.
+     * @throws  RenderException  For malformed motion values.
+     * @since   0.13.0
+     */
+    private static function motionParameters(mixed $data): array
+    {
+        $ranges = ['delay' => [0, 5000], 'distance' => [1, 150], 'duration' => [100, 5000]];
+        $options = [
+            'direction' => ['down', 'left', 'right', 'up'],
+            'easing' => ['linear', 'ease', 'ease-in', 'ease-out', 'ease-in-out'],
+        ];
+        if (!$data instanceof \stdClass || array_diff_key((array) $data, $ranges, $options, ['parallax' => true]) !== []) {
+            throw new RenderException('Invalid motion parameters.');
+        }
+        $result = [];
+        foreach (['delay', 'direction', 'distance', 'duration', 'easing'] as $key) {
+            if (!property_exists($data, $key)) {
+                continue;
+            }
+            if (isset($ranges[$key])) {
+                $result[$key] = self::bounded($data->{$key}, ...$ranges[$key]);
+            } elseif (isset($options[$key]) && in_array($data->{$key}, $options[$key], true)) {
+                $result[$key] = $data->{$key};
+            } else {
+                throw new RenderException('Invalid motion parameter.');
+            }
+        }
+        if (property_exists($data, 'parallax')) {
+            $result['parallax'] = self::scrollEffects($data->parallax);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  mixed  $value  Candidate integer.
+     * @param  int    $min    Lowest accepted value.
+     * @param  int    $max    Highest accepted value.
+     * @return  int  An exact, in-range setting.
+     * @throws  RenderException  If the value is outside its range.
+     * @since   0.13.0
+     */
+    private static function bounded(mixed $value, int $min, int $max): int
+    {
+        $number = Properties::integerProperty($value, $min, $max, $min - 1);
+        if ($number < $min) {
+            throw new RenderException('Invalid parallax value or stop order.');
+        }
+
+        return $number;
+    }
+
+    /**
+     * @param   mixed  $value  A portable scroll effect.
+     * @return  \stdClass  Ordered, closed data for the published enhancement.
+     * @throws  RenderException  For malformed stops, offsets or options.
+     * @since   0.13.0
+     */
+    private static function scrollEffects(mixed $value): \stdClass
+    {
+        $ranges = [
+            'x' => [-4096, 4096], 'y' => [-4096, 4096], 'rotate' => [-3600, 3600],
+            'scale' => [0, 1000], 'opacity' => [0, 100], 'blur' => [0, 100],
+        ];
+        $keys = ['origin', 'target', 'easing', 'breakpoint', 'zIndex', 'start', 'end'];
+        if (!$value instanceof \stdClass || array_diff_key((array) $value, $ranges, array_flip($keys)) !== []) {
+            throw new RenderException('Invalid parallax settings.');
+        }
+        $result = [];
+        foreach ($ranges as $name => [$min, $max]) {
+            if (!property_exists($value, $name)) {
+                continue;
+            }
+            $track = $value->{$name};
+            if (!is_array($track) || !array_is_list($track) || count($track) < 2 || count($track) > 12) {
+                throw new RenderException('Invalid parallax stop count.');
+            }
+            $position = -1;
+            foreach ($track as $stop) {
+                if (!$stop instanceof \stdClass || array_diff(array_keys((array) $stop), ['position', 'value', 'unit']) !== []) {
+                    throw new RenderException('Invalid parallax stop.');
+                }
+                $position = self::bounded($stop->position ?? null, $position + 1, 100);
+                $item = ['position' => $position, 'value' => self::bounded($stop->value ?? null, $min, $max)];
+                if (property_exists($stop, 'unit')) {
+                    if (($name !== 'x' && $name !== 'y') || !in_array($stop->unit, ['px', '%', 'vw', 'vh'], true)) {
+                        throw new RenderException('Invalid translation unit.');
+                    }
+                    $item['unit'] = $stop->unit;
+                }
+                $result[$name][] = $item;
+            }
+        }
+        if ($result === []) {
+            throw new RenderException('Missing parallax effect.');
+        }
+        if (property_exists($value, 'origin')) {
+            $origin = $value->origin;
+            if (!is_string($origin) || !preg_match('/^(top|center|bottom) (left|center|right)$/D', $origin)) {
+                throw new RenderException('Invalid transform origin.');
+            }
+            $result['origin'] = $origin;
+        }
+        if (property_exists($value, 'target')) {
+            if (!in_array($value->target, ['element', 'parent'], true)) {
+                throw new RenderException('Invalid scroll target.');
+            }
+            $result['target'] = $value->target;
+        }
+        foreach (['easing' => [-100, 100], 'breakpoint' => [0, 4096]] as $key => $bounds) {
+            if (property_exists($value, $key)) {
+                $result[$key] = self::bounded($value->{$key}, ...$bounds);
+            }
+        }
+        if (property_exists($value, 'zIndex')) {
+            if (!is_bool($value->zIndex)) {
+                throw new RenderException('Invalid stacking order.');
+            }
+            $result['zIndex'] = $value->zIndex;
+        }
+        foreach (['start', 'end'] as $key) {
+            if (!property_exists($value, $key)) {
+                continue;
+            }
+            $offset = $value->{$key};
+            $units = ['px' => 4096, 'vh' => 200, 'percent' => 200];
+            if (!$offset instanceof \stdClass || array_diff_key((array) $offset, $units) !== []) {
+                throw new RenderException('Invalid scroll offset.');
+            }
+            $parts = [];
+            foreach ($units as $unit => $bound) {
+                if (property_exists($offset, $unit)) {
+                    $parts[$unit] = self::bounded($offset->{$unit}, -$bound, $bound);
+                }
+            }
+            $result[$key] = (object) $parts;
+        }
+
+        return (object) $result;
+    }
+
+    /**
      * Compile bounded animation parameters. Scroll-linked parallax includes
      * the same time-based fallback as Studio, and every effect respects the
      * reader's reduced-motion preference.
@@ -551,6 +715,13 @@ final class CompositionRenderer
      */
     private static function motionCss(mixed $value, string $scope, string $kind, mixed $site): string
     {
+        if ($value instanceof \stdClass && property_exists($value, 'parallax')) {
+            if ($kind === 'parallax') {
+                return '';
+            }
+            $value = clone $value;
+            unset($value->parallax);
+        }
         $defaults = ['duration' => 450, 'delay' => 0, 'distance' => 24, 'direction' => 'up', 'easing' => 'ease-out'];
         if (
             !$value instanceof \stdClass
@@ -711,16 +882,28 @@ final class CompositionRenderer
         if ($animation !== null && !is_string($animation)) {
             return '';
         }
+        $scroll = null;
         if ($animation !== null && $animation !== 'none') {
-            if ($state->context->visualStyles) {
-                $state->css[] = self::motionCss(
-                    $node->motion ?? new \stdClass(),
-                    $scope,
-                    $animation,
-                    $state->context->siteStyle->motion ?? null,
-                );
+            $local = $node->motion ?? new \stdClass();
+            $site = $state->context->siteStyle->motion ?? null;
+            if ($animation === 'parallax' && $state->context->visualStyles) {
+                try {
+                    $scroll = self::scrollSettings($local, $site);
+                    $custom = ($local instanceof \stdClass && isset($local->parallax))
+                        || ($site instanceof \stdClass && isset($site->parallax));
+                    if (!$custom) {
+                        $state->css[] = self::motionCss($local, $scope, $animation, $site);
+                    }
+                    $state->enhance('parallax', $node, $scope);
+                } catch (RenderException) {
+                    // Leave a malformed draft readable with no active effect.
+                }
+            } else {
+                if ($state->context->visualStyles) {
+                    $state->css[] = self::motionCss($local, $scope, $animation, $site);
+                }
+                $state->enhance('motion', $node, $scope, ['animation' => $animation]);
             }
-            $state->enhance('motion', $node, $scope, ['animation' => $animation]);
         }
         $visibility = $intentMembers['visibility'] ?? null;
         $visibilityMembers = $visibility instanceof \stdClass ? get_object_vars($visibility) : [];
@@ -730,6 +913,7 @@ final class CompositionRenderer
             ['height', $intentMembers['height'] ?? null],
             ['inverse', $intentMembers['inverse'] ?? null],
             ['margin', $intentMembers['margin'] ?? null],
+            ['parallax', $scroll],
             ['marker', $intentMembers['marker'] ?? null],
             ['padding', $intentMembers['padding'] ?? null],
             ['position', $intentMembers['position'] ?? null],

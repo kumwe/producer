@@ -1,23 +1,23 @@
 {
   "assets": [
     {
-      "bytes": 1103853,
-      "contentHash": "3536254dc2c3319e8467d50580e7e126b625605c1c10fbfe9073fbd8148c5a2b",
-      "integrity": "sha256-NTYlTcLDMZ6EZ9UFgOfhJrYlYFwcEPv+kHP72BSMWis=",
-      "budgetBytes": 1114112,
+      "bytes": 1131831,
+      "contentHash": "4cd239b9e741139fd58d0f8ef77621ae2cb4890342b3fc0900693a18d1f44b1c",
+      "integrity": "sha256-TNI5uedBE5/VjQ+O93Yhriy0iQNCs/wJAGk6GNH0Sxw=",
+      "budgetBytes": 1179648,
       "mediaType": "text/javascript",
       "minified": true,
-      "path": "assets/studio-browser-3536254dc2c3319e.min.js",
+      "path": "assets/studio-browser-4cd239b9e741139f.min.js",
       "role": "browser-module"
     },
     {
-      "bytes": 10892,
-      "contentHash": "2f4db946261ec958717f1d9cc1d578f5e6055bf5450daa95a309d9c60957d29e",
-      "integrity": "sha256-L025RiYeyVhxfx2cwdV49eYFW/VFDaqVownZxglX0p4=",
+      "bytes": 17217,
+      "contentHash": "48a3f865578dcc4468935377182c6a8f3a8a10490eef08dbf24e19a30a3b85ad",
+      "integrity": "sha256-SKP4ZVeNzERok1N3GCxqjzqKEEkO7wjb8k4Zowo7ha0=",
       "budgetBytes": 65536,
       "mediaType": "text/javascript",
       "minified": true,
-      "path": "assets/studio-enhancements-2f4db946261ec958.min.js",
+      "path": "assets/studio-enhancements-48a3f865578dcc44.min.js",
       "role": "enhancement-runtime"
     },
     {
@@ -28,8 +28,8 @@
       "role": "documentation"
     },
     {
-      "bytes": 14878,
-      "integrity": "sha256-ySKcplumabz7hpFnVGZkIVsp4OPNZplpngJt7W5jaxI=",
+      "bytes": 14877,
+      "integrity": "sha256-YddS2DZ0Cy2eX2zK2N+qfPF+HA5fPxZh8NXnjC2wCpk=",
       "mediaType": "text/markdown",
       "path": "docs/integration/prebuilt-browser-assets.md",
       "role": "documentation"
@@ -280,8 +280,8 @@
       "role": "schema"
     },
     {
-      "bytes": 11879,
-      "integrity": "sha256-Mh7ZGZS5h9nXULIO/dPGdHuKuqlQ35mfdCy1fFNLJ6c=",
+      "bytes": 16853,
+      "integrity": "sha256-j8MzeSE2AhBMPv6YYLBUvq/SpqNsWHyNsYRhJ1ufFkw=",
       "mediaType": "application/json",
       "path": "schemas/blueprint.schema.json",
       "role": "schema"
@@ -385,8 +385,8 @@
       "role": "schema"
     },
     {
-      "bytes": 13038,
-      "integrity": "sha256-JyV/s49f+XgMI+zBVAmx9UgCXwK1qpMBWR7flnu9NW4=",
+      "bytes": 13075,
+      "integrity": "sha256-FRCNf7+HLwGywX2qxOhbBTfsurYWltCh5AlW8M9ylNs=",
       "mediaType": "application/json",
       "path": "schemas/studio-browser-assets.schema.json",
       "role": "schema"
@@ -413,15 +413,15 @@
       "role": "documentation"
     },
     {
-      "bytes": 13038,
-      "integrity": "sha256-JyV/s49f+XgMI+zBVAmx9UgCXwK1qpMBWR7flnu9NW4=",
+      "bytes": 13075,
+      "integrity": "sha256-FRCNf7+HLwGywX2qxOhbBTfsurYWltCh5AlW8M9ylNs=",
       "mediaType": "application/json",
       "path": "studio-browser-assets.schema.json",
       "role": "schema"
     },
     {
       "bytes": 1139,
-      "integrity": "sha256-h5GkGLPGUQpzI2NM/kXgINzPNaayg1SB/wq2cOmCxdo=",
+      "integrity": "sha256-KUyoBqV/LGV81HAGtbr38B1XCHayXahMHJ4fk13MbDM=",
       "mediaType": "application/json",
       "path": "studio-release.json",
       "role": "release-record"
@@ -542,11 +542,12 @@
       "lightbox",
       "navigation",
       "notice",
+      "parallax",
       "popover",
       "slideshow",
       "tabs"
     ],
-    "entryPoint": "assets/studio-enhancements-2f4db946261ec958.min.js",
+    "entryPoint": "assets/studio-enhancements-48a3f865578dcc44.min.js",
     "format": "iife",
     "loading": "defer",
     "needSignal": {
@@ -558,7 +559,7 @@
   },
   "kind": "studio-browser-assets",
   "module": {
-    "entryPoint": "assets/studio-browser-3536254dc2c3319e.min.js",
+    "entryPoint": "assets/studio-browser-4cd239b9e741139f.min.js",
     "exports": [
       "mountStudio",
       "mountStudioFromConfigElement",
@@ -604,8 +605,8 @@
     }
   },
   "release": {
-    "corpusManifestDigest": "sha256-oNa8OorKTjQXgIhhLzox/YrJrBvDIuic1PTOUo9iMos=",
-    "version": "0.1.0-beta.26"
+    "corpusManifestDigest": "sha256-sZHAOxIto1FngsIrYFBbyNqWJ/Kik2AZKYSEjkKv4ms=",
+    "version": "0.1.0-beta.27"
   },
   "schemaVersion": 1
 }

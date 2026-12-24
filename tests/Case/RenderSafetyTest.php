@@ -453,6 +453,21 @@ final class RenderSafetyTest extends TestCase
         $this->assertSame(1, substr_count($css, 'background:#c9e28a'), 'Button styles never apply to link appearances.');
         $this->assertStringContains('transform:translateX(33px)', $css, 'Inherit the configured motion direction and distance.');
         $this->assertStringContains('410ms ease-out 0ms backwards', $css, 'Only local timing replaces the corresponding default.');
+        $section->responsive = (object) [
+            'spacing' => (object) ['medium' => 'comfortable'],
+            'alignment' => (object) ['medium' => 'center'],
+        ];
+        $responsive = $renderer->render([$section], $context)->css;
+        $this->assertSame(
+            2,
+            substr_count($responsive, 'gap:23px;align-items:stretch;justify-items:stretch'),
+            'Both surrounding viewports inherit the site gap and stretch section children.'
+        );
+        $this->assertStringContains(
+            'gap:1rem;align-items:center;justify-items:center}}@media (width>=75rem)',
+            $responsive,
+            'The tablet override centers section children inline and explicitly requests comfortable spacing.'
+        );
         $section->properties->spacing = 'compact';
         $this->assertStringExcludes('gap:23px', $renderer->render([$section], $context)->css, 'Local spacing wins.');
         $minimal = $renderer->render([$section], new RenderContext(visualStyles: false, siteStyle: $site))->css;
@@ -581,6 +596,53 @@ final class RenderSafetyTest extends TestCase
         $this->assertStringContains('color:inherit;border:0;border-inline-start:.2em solid #965400', $css, 'Label styling is unchanged.');
     }
 
+    public function testColumnPlansStayScopedAcrossNestedRowsAndBreakpoints(): void
+    {
+        $stack = static fn (string $id): \stdClass => self::node($id, 'studio.core/stack');
+        $inner = self::node('inner', 'studio.core/columns', ['columns' => 3], [$stack('a'), $stack('b'), $stack('c')]);
+        $inner->tracks = (object) ['expanded' => (object) ['widths' => [1, -240, 1]]];
+        $left = self::node('left', 'studio.core/stack', [], [self::node('top', 'studio.core/heading'), $inner]);
+        $outer = self::node('outer', 'studio.core/columns', ['columns' => 1], [$left, $stack('right')]);
+        $outer->responsive = (object) ['columns' => (object) ['medium' => 2, 'expanded' => 2]];
+        $outer->tracks = (object) [
+            'compact' => (object) ['widths' => [1], 'reverse' => true],
+            'expanded' => (object) ['widths' => [2, 1]],
+        ];
+        $renderer = new CompositionRenderer();
+        $css = $renderer->render([$outer])->css;
+        $selector = '[data-studio-scope=s6f75746572]>[data-studio-layout=columns]';
+        $this->assertStringContains($selector . '>:nth-child(2){order:-2}', $css, 'Reverse only on compact.');
+        $this->assertStringContains($selector . '>:nth-child(2){order:0}', $css, 'Larger screens restore source order.');
+        $this->assertStringContains($selector . '{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}', $css, 'Two thirds and one third.');
+        $this->assertStringContains('minmax(0,1fr) min(240px,80%) minmax(0,1fr)', $css, 'The fixed cell fits its nested row.');
+        $outer->tracks->expanded->widths = [1, '2fr;display:none'];
+        $this->assertThrows(
+            static fn () => $renderer->render([$outer]),
+            RenderException::class,
+            'Only bounded integers may enter the grid template.',
+        );
+    }
+
+    public function testScrollEffectsUseBoundedDataAndKeepMalformedDraftsReadable(): void
+    {
+        $node = self::node('hero', 'studio.core/heading', ['design' => (object) ['animation' => 'parallax']]);
+        $stops = [(object) ['position' => 0, 'value' => 10], (object) ['position' => 100, 'value' => 100]];
+        $node->motion = (object) ['parallax' => (object) [
+            'opacity' => $stops, 'scale' => $stops, 'origin' => 'bottom left', 'zIndex' => true,
+            'target' => 'parent', 'start' => (object) ['vh' => 55, 'percent' => 50], 'breakpoint' => 768,
+        ]];
+        $renderer = new CompositionRenderer();
+        $result = $renderer->render([$node]);
+        $this->assertSame(['parallax'], $result->enhancementNames(), 'Scroll effects load the published enhancement.');
+        $this->assertStringContains('data-studio-parallax="{&quot;parallax&quot;:{&quot;scale&quot;', $result->html, 'Typed attribute.');
+        $this->assertStringContains('&quot;vh&quot;:55,&quot;percent&quot;:50', $result->html, 'Mixed offsets survive.');
+        $this->assertStringExcludes('animation-timeline:view()', $result->css, 'No competing CSS timeline.');
+        $stops[1]->position = 0;
+        $invalid = $renderer->render([$node]);
+        $this->assertSame([], $invalid->enhancementNames(), 'Repeated positions are invalid.');
+        $this->assertStringExcludes('data-studio-parallax', $invalid->html, 'A malformed effect cannot activate.');
+    }
+
     public function testVisualStylesRejectInvalidParametersAndRespectReducedMotion(): void
     {
         $node = self::node('intro', 'studio.core/heading', ['design' => (object) ['animation' => 'slide']]);
@@ -698,6 +760,18 @@ final class RenderSafetyTest extends TestCase
         $result = $renderer->render([$group, $code], $context);
         $this->assertSame(2, substr_count($result->html, '<details name="studio-s666171"'), 'Only accordion siblings share a group.');
         $this->assertStringContains('<span data-studio-line="2">&lt;script&gt;</span>', $result->html, 'Line numbers preserve escaping.');
+        $code->properties->{'show-line-numbers'} = false;
+        $this->assertStringExcludes('data-studio-line', $renderer->render([$code], $context)->html, 'Plain source stays plain.');
+        $code->responsive = (object) ['show-line-numbers' => (object) ['medium' => true]];
+        $tablet = $renderer->render([$code], $context);
+        $this->assertStringContains('<span data-studio-line="2">&lt;script&gt;</span>', $tablet->html, 'Escape each line.');
+        $this->assertSame(2, substr_count($tablet->css, 'span:before{content:none}'), 'Only tablet shows line numbers.');
+        $this->assertStringContains('span:before{content:attr(data-studio-line)', $tablet->css, 'Number the tablet view.');
+        $code->properties->{'show-line-numbers'} = true;
+        $code->responsive->{'show-line-numbers'}->medium = false;
+        $inverted = $renderer->render([$code], $context)->css;
+        $this->assertSame(2, substr_count($inverted, 'span:before{content:attr(data-studio-line)'), 'Restore numbering.');
+        $this->assertStringContains('span:before{content:none}}@media (width>=75rem)', $inverted, 'Suppress it on tablet.');
         $group->properties = (object) ['allow-multiple' => true];
         $this->assertStringExcludes('<details name=', $renderer->render([$group], $context)->html, 'Independent disclosures work without script.');
     }
