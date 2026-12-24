@@ -273,16 +273,26 @@ and use `Properties::surfaceDeclarations($surface)` with their own trusted selec
 
 The animation kind remains in `properties.design.animation`. Optional `motion` settings control direction,
 distance (1–150 px), duration (100–5000 ms), delay (0–5000 ms) and easing. Scroll-driven
-parallax uses direction and distance. All effects respect reduced motion.
+parallax uses direction and distance until the author defines individual tracks. The
+`motion.parallax` object can combine horizontal and vertical movement, rotation, scale, opacity
+and blur. Each track has two to twelve stops with strictly increasing positions from 0 to 100.
+Serve the pinned enhancement runtime when the result requests `parallax`. It evaluates those
+stops on scroll, preserves the original content for reduced motion and restores it for print.
+For a script-free preview, the parent can use `createStudioParallax` from the matching web
+renderer and pass the visible pane's coordinates in the frame's CSS pixels.
 
-The Studio `0.1.0-beta.26` schemas admit bounded `typography` and `motion` values.
+The Studio `0.1.0-beta.27` schemas admit bounded `typography`, `motion` and `tracks` values.
 Keep validating incoming documents against the pinned schema. Before enabling these controls
 in a hosted session, update authoring assets and verify that the host can round-trip each
 field through save, reload, preview and publication.
-Only then advertise the corresponding capability at version `1.0.0`. Use
-`studio.renderer/page-typography` for page defaults, `studio.renderer/typography` for local
-text styles and `studio.renderer/motion` for animation controls. Omit each capability until
-its full path works.
+Use `studio.renderer/page-typography` and `studio.renderer/typography` at version `1.0.0` for
+page defaults and local text styles. Advertise `studio.renderer/motion` at `1.0.0` for basic
+animation or `1.1.0` for the full scroll controls.
+
+Advertise `studio.renderer/tracks` at `1.0.0` for responsive column widths and order. For example,
+`tracks.expanded.widths` of `[2, 1]` divides two desktop columns into thirds. A negative value
+selects a fixed pixel width with a limit for narrow containers. A stack inside a column can
+hold additional rows, each with its own plan. Visual reversal preserves the source reading order.
 
 ### Embedding with Twig
 
@@ -447,7 +457,7 @@ $locator = StudioBrowserAssetLocator::npmPackages('https://cdn.jsdelivr.net/npm'
 
 $module = $locator->locate('browser-module');
 echo $module->scriptElement();
-// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.26/dist/browser/assets/studio-browser-….min.js"
+// <script type="module" src="https://cdn.jsdelivr.net/npm/@kumwe/studio@0.1.0-beta.27/dist/browser/assets/studio-browser-….min.js"
 //         integrity="sha256-…" crossorigin="anonymous"></script>
 ```
 
@@ -471,22 +481,22 @@ host fields. Keep `acceptedChildTypes` limited to host types and the four layout
 Studio catalog supplies its own production types, and each available block still needs a
 session lock. Leave both content and presentation options disabled to preserve the original
 layout revisions.
-See [Studio ADR 0045](https://github.com/kumwe/studio/blob/8e026d409a26729f68bea6069a26048c4f374818/docs/decisions/0045-mixed-layout-content.md).
+See [Studio ADR 0045](https://github.com/kumwe/studio/blob/bf5be4743bd05c705eb3a7b9deade7f15b63f682/docs/decisions/0045-mixed-layout-content.md).
 
 Set `coreLayout.includeProductionPresentation` to `true` to use Studio's design controls and
 animations on the layout blocks themselves. The option is independent of child admission.
 With production content enabled, call `createCoreProductionPatterns(coreLayout)` and request
 the exact returned starter versions as contribution dependencies. Studio registers these
 built-ins upon mounting. Keep duplicate pattern payloads out of the deployment document.
-See [Studio ADR 0046](https://github.com/kumwe/studio/blob/8e026d409a26729f68bea6069a26048c4f374818/docs/decisions/0046-hosted-layout-presentation.md).
+See [Studio ADR 0046](https://github.com/kumwe/studio/blob/bf5be4743bd05c705eb3a7b9deade7f15b63f682/docs/decisions/0046-hosted-layout-presentation.md).
 
-At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.26`
+At build time, call `createCoreLayoutBlockDefinitions` from `@kumwe/studio-core@0.1.0-beta.27`
 with those exact options, including the ordered renderer requirements. Store the resulting
 definitions in the host catalog and lock their revisions in the session. Regenerate them
 and migrate stored locks when the options change. Production `layout-*-r1` locks cannot
 identify host-extended layouts. Before migrating, check for unsupported `design` properties
 and incompatible production pattern locks as described in
-[Studio ADR 0038](https://github.com/kumwe/studio/blob/8e026d409a26729f68bea6069a26048c4f374818/docs/decisions/0038-host-extended-core-layout-revision.md).
+[Studio ADR 0038](https://github.com/kumwe/studio/blob/bf5be4743bd05c705eb3a7b9deade7f15b63f682/docs/decisions/0038-host-extended-core-layout-revision.md).
 
 ### Emitting the deployment pair
 

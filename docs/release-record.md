@@ -127,19 +127,19 @@ ownership:
   next_consumer: kumwe/extension-sdk
   public_manifests:
     - path: resources/public-api/v1.json
-      sha256: 687d57d29d2144f59953084f0e55ea4fa6cfcd676a0ff93fa0a839a71ec54c68
+      sha256: 722752c25bcf3323fa1568a9926bb54da642e4c04cf18f27192d45237d575c2a
     - path: resources/capabilities/v1.json
-      sha256: e6dfbc2e43c12b400fb52d5f5bd2ac298f5fb02bbfac258b83c05d10d5208eb3
+      sha256: c769aad47c8334f378b54e3a9b71823d43b257c5c18ce30dead71d18929f06be
     - path: resources/service-map/v1.json
-      sha256: c7d326f65635276ade60156f219625feaf2e7d4bc02aeb247092ce66eef4870c
+      sha256: 15e501804915374fde1a5e32bfc9cf15a502ebbcee68e415c17356d0b35e49bd
     - path: resources/public-api.json
       sha256: 05d821bc6a9841a2e3259777a3433bb26d4c9eb97bc2187a461647379e972fa5
     - path: resources/studio-contract/PIN.json
-      sha256: 77d4ee64966457abc3d1c72432c799095d93f726ab343af48699acb7346871de
+      sha256: f4f06838bb00ef24e2fe3bf73d449f479254aaa77b5aef1aecc13febc44a359a
     - path: resources/studio-contract/protocol/schemas/manifest.json
-      sha256: 0e2073c543912d2950ed5e28670fe385723589ec0a139a18423299f54d5cab65
+      sha256: c0a0d4ec25845f922b3e05d33cfbd3bd1935bd1b6ae316843f8d1176afa0ceb0
     - path: resources/studio-contract/testkit/corpus-manifest.json
-      sha256: a0d6bc3a8aca4e34178088612f3a31fd8ac9ac1bc322e89cd4f4ce528f62328b
+      sha256: b191c03b122da3516782c22b60505bc8da9627f2a29360192984848e42afe26b
   intentionally_excluded:
     - Core application implementations retain authority, persistence and lifecycle ownership.
     - Studio owns its semantic contract; the exact imported API, corpus and browser asset pins remain authoritative.
@@ -324,7 +324,7 @@ documentation:
   integration_or_consumer: docs/host-guide.md
   examples:
     - examples/minimal-host/README.md
-  changelog_record: CHANGELOG.md / 0.12.0
+  changelog_record: CHANGELOG.md / 0.13.0
 release_expectations:
   version_policy: Use semantic versioning and the Studio pin compatibility policy in docs/releasing.md; preserve published releases.
   expected_artifact_types:
@@ -393,8 +393,8 @@ produced from the same reflection metadata as the complete signature pin in
 
 ## Dependencies and semantic inputs
 
-Studio `0.1.0-beta.26` at `8e026d409a26729f68bea6069a26048c4f374818` is the exact semantic source in
-[PIN.json](../resources/studio-contract/PIN.json). Checks bind 55 schemas, 320 corpus members, browser
+Studio `0.1.0-beta.27` at `bf5be4743bd05c705eb3a7b9deade7f15b63f682` is the exact semantic source in
+[PIN.json](../resources/studio-contract/PIN.json). Checks bind 55 schemas, 323 corpus members, browser
 assets, SRI and 14 redistribution notices. Producer claims zero Studio conformance profiles.
 A Studio update requires its own reviewed pin change and package release.
 

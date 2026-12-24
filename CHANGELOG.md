@@ -3,6 +3,16 @@
 Delivered, repository-verified behaviour. Current development priorities are in
 [docs/roadmap.md](docs/roadmap.md).
 
+## 0.13.0 — 2026-12-24
+
+- Adopt Studio `0.1.0-beta.27` from `bf5be4743bd05c705eb3a7b9deade7f15b63f682`.
+  Refresh the eight npm records, browser assets, contract and detached checksum.
+- Render nested rows with responsive, proportional and fixed widths. Preserve visual order per
+  device, section alignment, spacing, and line numbering for code blocks.
+- Emit validated scroll effects for the pinned parallax runtime. Hosts can preview the same
+  effects in a script-free frame through the web renderer.
+- Check for newer Studio betas daily and prepare a reviewable release proposal.
+
 ## 0.12.0 — 2026-12-23
 
 - Adopt Studio `0.1.0-beta.26` from `8e026d409a26729f68bea6069a26048c4f374818`.

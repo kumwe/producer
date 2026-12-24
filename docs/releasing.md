@@ -19,6 +19,21 @@ travels through the pin, never through matching version numbers.
 
 ## Studio publication prerequisites
 
+[Propose Studio updates](../.github/workflows/update-studio.yml) runs daily on the default branch
+and supports manual dispatch. To prepare the same change locally, run `node tools/update-studio.mjs`
+from a clean checkout with Node 24, npm 11.21.3, PHP, Git, curl and tar. It follows newer
+`0.1.0-beta.N` releases only. It verifies npm signatures and SLSA subjects against the selected source
+commit, checks GitHub release downloads and invokes the bounded importer below. Review changes in
+the contract and browser assets, the PHP implementation, the generated minor version and changelog.
+Test incompatible protocol changes manually before choosing the release policy.
+
+If the source, attestation, archive, package family or byte budget fails verification, the job stops
+before proposing a PR. Resolve the failing condition and rerun. Existing PRs remain untouched.
+Allow Actions to create PRs and approve the resulting workflow runs, or configure a repository-scoped
+`STUDIO_UPDATE_TOKEN` with Contents and Pull requests write permissions to trigger CI automatically.
+After the reviewed PR passes Package gate and merges, the usual release-on-record workflow publishes
+the release. The Extension SDK updater waits for Packagist to catch up.
+
 The pinned Studio record must be release-ready before a Producer version is
 recorded. Package provenance, manifest-verified browser assets and a locally
 reproduced outer archive are required, but do not replace the two exact governed
@@ -26,11 +41,11 @@ GitHub release assets. A blocked pin stays under `## Unreleased`.
 `php tools/verify-release-ready.php` remains a package-specific release gate.
 Release notes identify the exact Studio pin implemented by the tagged package.
 
-The current Studio `0.1.0-beta.26` integration at source commit
-`8e026d409a26729f68bea6069a26048c4f374818` is release-ready. Its eight npm packages, 55 schemas,
-320 corpus members, browser module, and enhancement runtime are provenance- or manifest-verified,
+The current Studio `0.1.0-beta.27` integration at source commit
+`bf5be4743bd05c705eb3a7b9deade7f15b63f682` is release-ready. Its eight npm packages, 55 schemas,
+323 corpus members, browser module, and enhancement runtime are provenance- or manifest-verified,
 and it claims zero conformance profiles. Its deterministic 74-member browser archive and detached
-checksum are published by the governed GitHub prerelease `studio-v0.1.0-beta.26`, and the pin was
+checksum are published by the governed GitHub prerelease `studio-v0.1.0-beta.27`, and the pin was
 regenerated from those public downloads.
 
 The deterministic re-pin command requires all evidence-bearing inputs explicitly; it never fetches
