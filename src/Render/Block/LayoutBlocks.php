@@ -19,7 +19,6 @@ namespace Kumwe\Producer\Render\Block;
 use Kumwe\Producer\Render\BlockRenderer;
 use Kumwe\Producer\Render\BlockTypes;
 use Kumwe\Producer\Render\Properties;
-use Kumwe\Producer\Render\RenderException;
 use Kumwe\Producer\Render\RenderState;
 use Kumwe\Producer\Render\RichText;
 use Kumwe\Producer\Render\SafeMarkup;
@@ -146,85 +145,9 @@ final class LayoutBlocks implements BlockRenderer
         $expanded = Properties::integerProperty($expandedValue, 1, 12, $medium);
         $state->css[] = '[data-studio-scope=' . $scope . ']{--studio-columns-compact:' . $compact
             . ';--studio-columns-medium:' . $medium . ';--studio-columns-expanded:' . $expanded . '}';
-        if ($state->context->visualStyles && $kind === 'columns' && property_exists($node, 'tracks')) {
-            $state->css[] = self::trackCss(
-                $node->tracks,
-                $scope,
-                ['compact' => $compact, 'medium' => $medium, 'expanded' => $expanded],
-                count($state->slotNodes($node, 'items')),
-            );
-        }
 
         return '<div data-studio-layout="' . $kind . '" data-studio-part="content">'
             . $state->renderChildren($node, 'items') . '</div>';
-    }
-
-    /**
-     * Size direct children only. A narrower view with a different column
-     * count needs its own equal grid, independent of the desktop ratio.
-     *
-     * @param   mixed  $tracks  Per-viewport widths in shares or negative fixed pixels.
-     * @param   string  $scope  Scope of this row.
-     * @param   array{compact: int, medium: int, expanded: int}  $counts  Active track counts.
-     * @param   int  $children  Number of cells, including those in wrapped rows.
-     * @return  string  Closed, scoped grid and optional ordering rules.
-     * @throws  RenderException  For an invalid column plan.
-     * @since   0.13.0
-     */
-    private static function trackCss(mixed $tracks, string $scope, array $counts, int $children): string
-    {
-        if (!$tracks instanceof \stdClass || (array) $tracks === [] || array_diff_key((array) $tracks, $counts) !== []) {
-            throw new RenderException('Invalid column viewports.');
-        }
-        $reverse = false;
-        $plans = [];
-        foreach (get_object_vars($tracks) as $view => $plan) {
-            if (
-                !$plan instanceof \stdClass
-                || array_diff(array_keys((array) $plan), ['widths', 'reverse']) !== []
-                || (property_exists($plan, 'reverse') && !is_bool($plan->reverse))
-                || !isset($plan->widths) || !is_array($plan->widths) || !array_is_list($plan->widths)
-                || $plan->widths === [] || count($plan->widths) > 12
-            ) {
-                throw new RenderException('Invalid column plan.');
-            }
-            $widths = [];
-            foreach ($plan->widths as $candidate) {
-                $width = Properties::integerProperty($candidate, -960, 100, 0);
-                if ($width > -64 && $width < 1) {
-                    throw new RenderException('Invalid column width.');
-                }
-                $widths[] = $width;
-            }
-            $plans[$view] = ['widths' => $widths, 'reverse' => ($plan->reverse ?? false) === true];
-            $reverse = $reverse || $plans[$view]['reverse'];
-        }
-        $selector = '[data-studio-scope=' . $scope . ']>[data-studio-layout=columns]';
-        $previous = '';
-        $css = '';
-        foreach ($counts as $view => $count) {
-            $widths = $plans[$view]['widths'] ?? [];
-            $fixedCount = count(array_filter($widths, static fn (int $width): bool => $width < 0));
-            $sizes = [];
-            foreach (count($widths) === $count ? $widths : array_fill(0, $count, 1) as $width) {
-                $sizes[] = $width > 0
-                    ? 'minmax(0,' . $width . 'fr)'
-                    : 'min(' . -$width . 'px,' . intdiv(80, $fixedCount) . '%)';
-            }
-            $rule = $selector . '{grid-template-columns:' . implode(' ', $sizes) . '}';
-            if ($reverse) {
-                for ($i = 1; $i <= $children; $i++) {
-                    $order = ($plans[$view]['reverse'] ?? false) ? -$i : 0;
-                    $rule .= $selector . '>:nth-child(' . $i . '){order:' . $order . '}';
-                }
-            }
-            if ($rule !== $previous) {
-                $css .= $view === 'compact' ? $rule : '@media (width>=' . ($view === 'medium' ? 48 : 75) . 'rem){' . $rule . '}';
-            }
-            $previous = $rule;
-        }
-
-        return $css;
     }
 
     /**
